@@ -131,3 +131,90 @@
 11. **Gerçek İletişim Numarasının Entegrasyonu (+90 530 568 44 16) ve Dil Seçicinin Kaldırılması:**
     - [iletisim.html](file:///home/ilayda/Desktop/procyon/canta/iletisim.html) sayfası ve tüm site genelindeki (footer, hero butonları, WhatsApp hızlı destek kartları, WhatsApp yüzen butonu vb.) tüm sahte ve taslak telefon numaraları kaldırıldı; yerine gerçek iletişim numarası olan **`+90 530 568 44 16`** (`tel:+905305684416`) ve WhatsApp linkleri için **`905305684416`** entegre edildi.
     - Tüm sayfalardaki masaüstü header menüsünden (`nav-item--lang`), mobil menü çekmecesinden (`mobile-lang-wrap`) ve `js/main.js` içerisinden İngilizce/Türkçe (TR/EN) dil değiştirme butonları ve çeviri motoru tamamen temizlendi; site varsayılan ve kalıcı olarak Türkçe dil standardına sabitlendi.
+
+---
+
+## 12. 59 Yeni Resmin Eklenmesi, 93 Ürünün 4 Ana Kategoriye Ayrılması ve Vitrin Entegrasyonu
+- **Klasör Organizasyonu:**
+  - `cantaresim` klasörüne yeni eklenen 59 adet stüdyo fotoğrafı `assets/images/products/` dizinine aktarıldı (toplam 93 adet ürün görseli).
+  - Kullanıcının doğrudan disk üzerinde rahatça göz atabilmesi için `cantaresim` klasörü altında 4 ana kategori klasörü oluşturuldu ve tüm fotoğraflar ilgili kategorilerine kopyalandı:
+    1. `cantaresim/1-Tela-Dikisli-Cantalar/` (42 adet)
+    2. `cantaresim/2-Karton-Cantalar/` (22 adet)
+    3. `cantaresim/3-Craft-Cantalar/` (19 adet)
+    4. `cantaresim/4-Hambez-Cantalar/` (10 adet)
+- **Katalog ve Veri Katmanı (`js/products-data.js`):**
+  - Önceden geçici olarak tamamı `tela-dikisli` yapılmış olan 34 ürün ile yeni eklenen 59 ürün tek tek incelendi.
+  - 93 ürünün tamamı gerçek baskı, marka, kulp ve kumaş yapılarına göre 4 ana kategoriye (`tela-dikisli`, `karton-canta`, `craft-canta`, `hambez-canta`) ve 7 sektöre (`giyim`, `pastane-tatli`, `kitap-kirtasiye`, `kuruyemis`, `restaurant-cafe`, `eczane`, `market`) dağıtıldı.
+  - Her bir ürün için Türkçe isim, rozet (badge), 4 adet teknik özellik (specs), detaylı açıklama ve minimum sipariş adedi (minOrder) eksiksiz tanımlandı.
+- **Anasayfa Vitrini (`index.html`):**
+  - Öne çıkan ürünler vitrini, her 4 ana kategoriden de temsili ve şık ürünler içerecek şekilde 12 adet seçkin çanta ile güncellendi.
+  - Artık anasayfadaki "Tela Dikişli Çanta", "Karton Çanta", "Craft Çanta" veya "Hambez Çanta" filtre butonlarına tıklandığında hiçbir kategori boş kalmamakta; her kategoriye ait zengin ürünler anında listelenmektedir.
+- **Katalog Sayfası (`kategori.html`):**
+  - 93 ürünün tamamı dinamik filtreleme, anlık arama motoru ve sektörel dropdown ile tam entegre çalışmaktadır.
+
+---
+
+## 13. Kurumsal İletişim Bilgileri, Ankara Ofis & Fabrika Adresleri ve Instagram Entegrasyonu
+- **Güncellenen Kurumsal Kimlik & İletişim Bilgileri:**
+  - **Yetkili:** Özgür KIRMAZ (Firma Sahibi)
+  - **Firma Adı:** NOVA PAK ÇANTA & PROMOSYON
+  - **Telefon & WhatsApp:** +90 530 568 44 16 (`tel:+905305684416` / `https://wa.me/905305684416`)
+  - **E-Posta:** info@novapakcanta.com (`mailto:info@novapakcanta.com`)
+  - **Instagram:** `@novapak.canta` (`https://www.instagram.com/novapak.canta`)
+  - **Merkez Ofis Adresi:** Kazım Karabekir Cad. 7/78 Altındağ / ANKARA
+  - **Fabrika & İmalat Adresi:** Dağyaka Mah. 2029. Cad. No: 10 Kahramankazan / ANKARA
+- **Yapılan Güncellemeler:**
+  1. **Tüm Sayfaların Alt Bilgi (Footer) Alanı:** 13 HTML sayfasının tamamında 5. sütun güncellendi; Özgür KIRMAZ, telefon, e-posta, Instagram hesabı ve Ankara Merkez Ofis ile Kahramankazan Fabrika adresleri net ikonlu hiyerarşiyle yerleştirildi. Alt telif hakkı metni "NOVA PAK ÇANTA & PROMOSYON" olarak standartlaştırıldı.
+  2. **Mobil Menü Çekmecesi (Mobile Drawer):** Tüm sayfalardaki mobil çekmecede firma unvanı ve "Altındağ / Kahramankazan • ANKARA" konumu entegre edildi.
+  3. **İletişim Sayfası (`iletisim.html`):** İletişim detay alanı 4 kartlı elit bir grid yapısına kavuşturuldu:
+     - 1. Kart: Merkez Ofis (Kazım Karabekir Cad. 7/78 Altındağ/ANKARA)
+     - 2. Kart: Fabrika & Üretim Parkuru (Dağyaka Mah. 2029. Cad. No: 10 Kahramankazan/ANKARA)
+     - 3. Kart: Telefon & WhatsApp (+90 530 568 44 16)
+     - 4. Kart: E-Posta & Instagram (info@novapakcanta.com / @novapak.canta)
+  4. **Merkezi Veri Katmanı (`js/products-data.js`):** `company` nesnesi yeni şirket unvanı, e-posta, Instagram ve ofis/fabrika adresleriyle senkronize edildi.
+
+---
+
+## 14. Yeni Baskılı Bardak Video Hero Slaytı Entegrasyonu (`bardakhero.mp4`)
+- **İhtiyaç:** Kullanıcı tarafından sağlanan `bardakhero.mp4` videosu ile anasayfa hero slider'ına yeni bir slayt eklenmesi; sol tarafta minimalist başlık, vurucu kurumsal açıklama ("İşletmenizin kimliğini yansıtan..."), "Koleksiyonu İncele" butonu, tam ekran (full-width) video zemin ve yazıların okunması için sol tarafa hafif koyu gradyan (gradient) efekti eklenmesi.
+- **Yapılan Geliştirmeler:**
+  1. **Video & Poster Hazırlığı:**
+     - `bardakhero.mp4` videosu `assets/videos/bardakhero.mp4` konumuna optimize edilerek kopyalandı ve OpenCV ile 1280x720 çözünürlükte `assets/images/bardakhero-poster.jpg` poster görseli üretildi.
+  2. **Hero Slider Genişletilmesi (`index.html`):**
+     - 5. Slayt olarak `.hero-slide--bardak` eklendi (`data-slide-index="4"`).
+     - Arka plana `<video autoplay loop muted playsinline>` tam ekran (full-width) olarak yerleştirildi.
+     - Video üzerine yazıların net okunmasını sağlayan ve sağdaki videoyu berrak bırakan koyu doğrusal degrade eklendi: `.hero-slide-bg-video-overlay--bardak`.
+     - Sol tarafa minimalist üst etiket (`05 / ÖZEL İMALAT • BASKILI KARTON BARDAK`), minimalist büyük başlık (`Baskılı Karton Bardak Koleksiyonu`), talep edilen tarzda kurumsal metin (*"İşletmenizin kimliğini yansıtan, yüksek kaliteli ve akılda kalıcı baskılı bardak çözümleriyle fark yaratın. Sıcak ve soğuk tüketime uygun, sızdırmaz ve doğa dostu imalat."*) ve **"Koleksiyonu İncele"** ana butonu ile **"Fiyat Teklifi Al →"** WhatsApp aksiyon linki yerleştirildi.
+     - Sağ tarafa bardak imalat özelliklerini (%100 sızdırmaz taban, gıda uyumlu sertifikalı, canlı flekso baskı) sergileyen lüks buzlu cam tanıtım kartı (`.hero-glass-intro-card--bardak`) eklendi.
+     - Slider gezinme noktalarına 5. nokta butonu (`5. Slayt: Baskılı Bardak Koleksiyonu`) entegre edildi.
+  3. **Stil & Tasarım Sistemi (`css/style.css`):**
+     - `.hero-slider__track` genişliği 5 slayt için `%500`'e, slayt flex genişlikleri `%20`'ye uyarlandı.
+     - Slayt 5 için koyu arka plan degradeleri, beyaz tipografi kontrastı, bakır/kraft ışıltılı rozetler ve hover animasyonları tanımlandı.
+     - Mobil cihazlar (`@media (max-width: 991px)`) için dikey gradyan ve tek sütunlu duyarlı (responsive) yerleşim sağlandı.
+  4. **Etkileşim & Performans Katmanı (`js/main.js`):**
+     - Track ve slayt genişlikleri slayt sayısına göre matematiksel olarak dinamik hale getirildi (`totalSlides * 100%`).
+     - Slayt geçişlerinde aktif olmayan video slaytlarının otomatik duraklatılması (pause) ve aktif slayt videosunun anında oynatılması (play) sağlanarak işlemci ve batarya optimizasyonu sağlandı.
+
+---
+
+## 15. Bardak Video Saydamlığı ve Kapsamlı Görsel Boyut Optimizasyonu (Sayfa Açılış Hızı)
+- **Video Saydamlık Düzenlemesi:**
+  - Bardak video slaytındaki `.hero-slide-bg-video--bardak` opaklığı `0.94` seviyesinden `0.58` değerine yumuşatıldı. Arka planla daha dingin, şeffaf ve elit bir entegrasyon elde edildi.
+- **Kayıpsız Boyut Küçültme & Hızlı Yükleme (WebP + Lazy Loading):**
+  - **Ürün Fotoğrafları:** `assets/images/products/` altındaki 94 adet 2048x2048 (~6MB) dev PNG görseli, 900x900 ebatlarında yüksek çözünürlüklü WebP formatına dönüştürüldü. Ortalama dosya boyutu 6.3 MB'tan ~100 KB'a indirildi (**%98.4 tasarruf**).
+  - **PNG Yedekleri:** Tüm `.png` dosyaları da sıkıştırılarak 490 MB'tan 30 MB'a çekildi.
+  - **Hero & Büyük Varlıklar:** `hero12-cutout`, `tela-dikisli-hero-cutout` ve `hero11` görselleri WebP'ye uyarlandı (3.4 MB'lık cutout'lar ~200 KB'a düştü).
+  - **Tembel Yükleme (Lazy Loading):** `index.html` ve `kategori.html` üzerindeki tüm ürün kartlarına `loading="lazy"` ve `decoding="async"` özellikleri eklenerek sayfa ilk açılışında ekran dışındaki resimlerin ağ trafiğini tıkaması engellendi.
+  - **Toplam Boyut:** `assets/images` klasörü **520 MB** seviyesinden **52 MB** seviyesine indirilerek sayfa açılış hızı 10 kattan fazla artırıldı. Tasarım ve görsel kalitede hiçbir bozulma yaşanmadı.
+
+---
+
+## 16. Bardak Hero Videosu Kesintisiz Geri Sarma (Boomerang Döngüsü) & Yavaşlatılmış Oynatım
+- **İhtiyaç:** Bardak videosunun sona geldiğinde sıfıra sıçramadan geriye doğru pürüzsüzce sararak dönmesi (ping-pong / boomerang döngüsü) ve hareket hızının daha yavaş, sakin ve lüks bir tempoya çekilmesi.
+- **Yapılan İyileştirmeler:**
+  1. **İleri-Geri (Boomerang) Video Kodlaması:**
+     - `bardakhero.mp4` videosu FFmpeg libx264 ile işlenerek; önce ileri, ardından aynı akışla geriye doğru saracak şekilde (`[0:v]split[fwd][rev_in]; [rev_in]reverse[rev]; [fwd][rev]concat`) birleştirildi.
+     - Bu sayede video başa dönerken kesinti, sıçrama veya donma olmadan kusursuz, pürüzsüz ve sonsuz bir döngüde akmaktadır.
+  2. **Yavaşlatılmış Oynatım Hızı (Cinematic Slow-Motion):**
+     - Video zaman damgaları (PTS) %35 oranında genişletildi (`setpts=1.35*PTS`, 24 FPS sabit).
+     - [`js/main.js`](file:///home/ilayda/Desktop/procyon/canta/js/main.js#L108-L113) içinde slayt aktifleştiğinde `vid.playbackRate = 0.85` tanımlanarak hareketin son derece sakin, dingin ve kurumsal bir ağırlıkta akması sağlandı.

@@ -1,0 +1,62 @@
+name: Promosyon Ürünlerini Otomatik Güncelle
+
+on:
+  schedule:
+    # Her gün Türkiye saatiyle 03:00 ve 13:00 (UTC 00:00 ve 10:00)
+    - cron: '0 0,10 * * *'
+  workflow_dispatch:
+    inputs:
+      xml_url:
+        description: 'Canlı XML URL (boş bırakılırsa PROMOSYON_XML_URL secret kullanılır)'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-promosyonlar
+  cancel-in-progress: false
+
+jobs:
+  sync-promotions:
+    name: XML Verisini Çek ve promosyonlar.json Güncelle
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Python kurulumu
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Canlı XML kaynağından promosyonlar.json üret
+        env:
+          PROMOSYON_XML_URL: ${{ inputs.xml_url || secrets.PROMOSYON_XML_URL }}
+        run: |
+          if [ -z "$PROMOSYON_XML_URL" ]; then
+            echo "::error::PROMOSYON_XML_URL secret tanımlı değil ve manuel xml_url girilmedi."
+            echo "Lütfen GitHub Repo -> Settings -> Secrets and variables -> Actions altında PROMOSYON_XML_URL ekleyin."
+            exit 1
+          fi
+
+          python3 scripts/update_promosyonlar.py \
+            --output promosyonlar.json
+
+      - name: Değişiklik kontrolü yap ve yalnızca fark varsa commit at
+        run: |
+          if [ -z "$(git status --porcelain -- promosyonlar.json)" ]; then
+            echo "promosyonlar.json dosyasında değişiklik yok, commit atlanıyor."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add promosyonlar.json
+          git commit -m "chore(promosyon): promosyonlar.json canlı XML verisinden otomatik güncellendi"
+          git push

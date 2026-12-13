@@ -50,7 +50,7 @@
 │   ├── variables.css              # Renk paleti, tipografi ve tasarım değişkenleri
 │   └── style.css                  # BEM metodolojisiyle yapılandırılmış ana stil dosyası
 ├── js/
-│   ├── products-data.js           # 34 ürünlük detaylı veri tabanı (JSON tabanlı JS)
+│   ├── products-data.js           # 93 ürünlük detaylı veri tabanı (JSON tabanlı JS)
 │   ├── category-page.js           # Kategori sayfası dinamik filtreleme ve kart render motoru
 │   ├── promotions-manager.js      # Promosyon ürünleri yöneticisi
 │   └── main.js                    # Hero slider, dil çeviri motoru (TR/EN), mobil menü

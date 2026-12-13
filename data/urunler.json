@@ -1,0 +1,28 @@
+{
+  "urunler": [
+    {
+      "ad": "Güler Giyim (Pembe) Tela Çanta",
+      "kategori": "tela-canta",
+      "olcu_ozellik": "3D Yandan ve Alt Körüklü",
+      "aciklama": "Markanıza özel baskı ve ölçü seçenekleriyle üretilen tela çanta modeli.",
+      "gorsel": "/assets/uploads/guler-giyim-tela-canta.webp",
+      "aktif": true
+    },
+    {
+      "ad": "Nuvo Ham Bez Çanta",
+      "kategori": "ham-bez",
+      "olcu_ozellik": "Kanvas",
+      "aciklama": "Markanıza özel baskı ve ölçü seçenekleriyle üretilen ham bez çanta modeli.",
+      "gorsel": "/assets/uploads/nuvo-ham-bez-canta.webp",
+      "aktif": true
+    },
+    {
+      "ad": "Azura Deluxe Laminasyon Çanta",
+      "kategori": "laminasyon",
+      "olcu_ozellik": "3D Çanta",
+      "aciklama": "Markanıza özel baskı ve ölçü seçenekleriyle üretilen laminasyonlu çanta modeli.",
+      "gorsel": "/assets/uploads/azura-deluxe-laminasyon-canta.webp",
+      "aktif": true
+    }
+  ]
+}

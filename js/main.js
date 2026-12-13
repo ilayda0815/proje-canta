@@ -83,7 +83,16 @@ document.addEventListener('DOMContentLoaded', () => {
     let currentSlide = 0;
     const totalSlides = slides.length;
     let autoPlayTimer = null;
-    const AUTO_PLAY_MS = 5200; // 5.2 saniyede bir kendiliğinden akıcı geçiş
+    const AUTO_PLAY_MS = 7500; // 7.5 saniyede bir dingin, minimalist ve akıcı geçiş
+
+    // Dinamik track ve slayt genişlikleri (kaç slayt olursa olsun %100 tam ekran ve kusursuz matematiksel yerleşim)
+    track.style.width = `${totalSlides * 100}%`;
+    const slidePercent = 100 / totalSlides;
+    slides.forEach((slide) => {
+      slide.style.flex = `0 0 ${slidePercent}%`;
+      slide.style.width = `${slidePercent}%`;
+      slide.style.maxWidth = `${slidePercent}%`;
+    });
 
     const goToSlide = (index) => {
       currentSlide = (index + totalSlides) % totalSlides;
@@ -95,7 +104,23 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       slides.forEach((slide, idx) => {
-        slide.classList.toggle('is-active', idx === currentSlide);
+        const isActive = idx === currentSlide;
+        slide.classList.toggle('is-active', isActive);
+        const vid = slide.querySelector('video');
+        if (vid) {
+          if (slide.classList.contains('hero-slide--bardak')) {
+            vid.playbackRate = 0.85; // Dingin, prestijli ve sakin yavaşlatılmış oynatım hızı
+          }
+          if (isActive) {
+            if (vid.paused) {
+              vid.play().catch(() => {});
+            }
+          } else {
+            if (!vid.paused) {
+              vid.pause();
+            }
+          }
+        }
       });
 
       dots.forEach((dot, idx) => {
@@ -276,54 +301,120 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // 6. ANASAYFA CANLI ÜRÜN VİTRİNİ KATEGORİ FİLTRELEME
+  // 6. ANASAYFA CANLI ÜRÜN VİTRİNİ (NOVA_PAK_CATALOG İLE DİNAMİK RENDER & FİLTRELEME)
   const filterPills = document.querySelectorAll('.home-filter-pill');
-  const productCards = document.querySelectorAll('.home-product-card');
-  const homeEmptyState = document.getElementById('homeEmptyState');
+  const homeProductsGrid = document.getElementById('homeProductsGrid');
+  const homeCatalogCta = document.getElementById('homeCatalogCta');
 
-  if (filterPills.length > 0 && productCards.length > 0) {
+  if (homeProductsGrid && window.NOVA_PAK_CATALOG && Array.isArray(window.NOVA_PAK_CATALOG.products)) {
+    const catalog = window.NOVA_PAK_CATALOG;
+
+    const getCatObj = (id) => catalog.categories.find((c) => c.id === id);
+    const getSecTitle = (id) => {
+      const s = catalog.sectors.find((sec) => sec.id === id);
+      return s ? s.title : id;
+    };
+
+    const buildHomeCard = (item) => {
+      const catObj = getCatObj(item.category);
+      const catName = catObj ? catObj.title : item.category;
+      const subLabel = item.subcategoryTitle ? ` / ${item.subcategoryTitle}` : '';
+      const waText = encodeURIComponent(
+        `Merhaba Nova Pak, "${item.name}" (${catName}${subLabel}, Kod: ${item.id}) hakkında fiyat teklifi almak istiyorum.`
+      );
+      const waLink = `https://wa.me/${catalog.company.whatsapp}?text=${waText}`;
+
+      const itemSectors = Array.isArray(item.sectors) ? item.sectors : [];
+      const sectorChips = itemSectors
+        .map((secId) => `<span class="product-sector-tag">${getSecTitle(secId)}</span>`)
+        .join('');
+
+      return `
+        <article class="home-product-card overflow-hidden" data-cat="${item.category}">
+          <div class="home-product-card__media overflow-hidden">
+            <span class="home-product-card__sku">${item.id}</span>
+            <span class="home-product-card__cat">${item.badge}</span>
+            <img src="${item.image}" alt="${item.name}" class="home-product-card__img w-full h-full object-cover" loading="lazy" decoding="async" />
+          </div>
+          <div class="home-product-card__body">
+            <div class="home-product-card__meta">
+              <span class="product-cat-tag">${catName}</span>
+              ${sectorChips}
+            </div>
+            <h3 class="home-product-card__title">${item.name}</h3>
+            <p class="product-card__desc">${item.description}</p>
+            <div class="home-product-card__foot">
+              <span class="home-product-moq">Özel Baskılı İmalat</span>
+              <a href="${waLink}" target="_blank" rel="noopener" class="home-product-btn">
+                <span>Teklif Al &rarr;</span>
+              </a>
+            </div>
+          </div>
+        </article>
+      `;
+    };
+
+    const pickHomeItems = (filterCat) => {
+      if (filterCat === 'all') {
+        // Her ana kategoriden dengeli öne çıkan seçki (Karton Bardak en sonda, toplam 15 kart)
+        const quotas = [
+          { cat: 'tela-canta', limit: 4 },
+          { cat: 'ham-bez', limit: 3 },
+          { cat: 'laminasyon', limit: 3 },
+          { cat: 'dikisli-canta', limit: 2 },
+          { cat: 'karton-bardak', limit: 3 }
+        ];
+        const picked = [];
+        quotas.forEach(({ cat, limit }) => {
+          const featuredInCat = catalog.products.filter((p) => p.category === cat && p.featured);
+          const fallbackInCat = catalog.products.filter((p) => p.category === cat && !p.featured);
+          picked.push(...featuredInCat.concat(fallbackInCat).slice(0, limit));
+        });
+        return picked;
+      }
+
+      const inCat = catalog.products.filter((p) => p.category === filterCat);
+      const featured = inCat.filter((p) => p.featured);
+      const others = inCat.filter((p) => !p.featured);
+      return featured.concat(others).slice(0, 6);
+    };
+
+    const renderHomeShowcase = (filterCat = 'all') => {
+      const items = pickHomeItems(filterCat);
+      homeProductsGrid.innerHTML = items.map(buildHomeCard).join('');
+
+      if (homeCatalogCta) {
+        if (filterCat === 'all') {
+          homeCatalogCta.href = 'kategori.html';
+          homeCatalogCta.querySelector('span').textContent = `${catalog.products.length} Ürünün Tamamını Gör →`;
+        } else {
+          const catObj = getCatObj(filterCat);
+          const totalInCat = catalog.products.filter((p) => p.category === filterCat).length;
+          homeCatalogCta.href = `kategori.html?cat=${filterCat}`;
+          homeCatalogCta.querySelector('span').textContent = `Tüm ${catObj ? catObj.title : ''} Ürünlerini Gör (${totalInCat}) →`;
+        }
+      }
+    };
+
+    let activeHomeFilter = 'all';
+
     filterPills.forEach((pill) => {
       pill.addEventListener('click', () => {
-        const targetCat = pill.getAttribute('data-filter');
+        const targetCat = pill.getAttribute('data-filter') || 'all';
+        activeHomeFilter = targetCat;
         filterPills.forEach((p) => p.classList.remove('is-active'));
         pill.classList.add('is-active');
-
-        let matchCount = 0;
-        productCards.forEach((card) => {
-          const cardCat = card.getAttribute('data-cat');
-          if (targetCat === 'all' || cardCat === targetCat) {
-            matchCount++;
-            card.style.display = 'flex';
-            setTimeout(() => {
-              card.style.opacity = '1';
-              card.style.transform = 'translateY(0) scale(1)';
-            }, 30);
-          } else {
-            card.style.opacity = '0';
-            card.style.transform = 'translateY(15px) scale(0.96)';
-            setTimeout(() => {
-              card.style.display = 'none';
-            }, 250);
-          }
-        });
-
-        if (homeEmptyState) {
-          if (matchCount === 0) {
-            homeEmptyState.style.display = 'flex';
-            setTimeout(() => {
-              homeEmptyState.style.opacity = '1';
-              homeEmptyState.style.transform = 'translateY(0)';
-            }, 30);
-          } else {
-            homeEmptyState.style.opacity = '0';
-            homeEmptyState.style.transform = 'translateY(10px)';
-            setTimeout(() => {
-              homeEmptyState.style.display = 'none';
-            }, 250);
-          }
-        }
+        renderHomeShowcase(targetCat);
       });
     });
+
+    const refreshHomeShowcase = () => {
+      renderHomeShowcase(activeHomeFilter);
+    };
+    window.addEventListener('novapak:cms-products-updated', refreshHomeShowcase);
+    window.addEventListener('novapak:cms-settings-updated', refreshHomeShowcase);
+
+    renderHomeShowcase('all');
   }
 
   // 7. MOBİL MENÜ ÇEKMECESİ (DRAWER) ETKİLEŞİMİ
@@ -536,5 +627,242 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   initCorpSeriesMobileSlider();
+
+  // 9. ANASAYFA PROMOSYON KATEGORİLERİ TEK SIRA KARUSEL + FARE KENAR KAYDIRMA
+  function initHomePromoCategoriesCarousel() {
+    const section = document.getElementById('promosyon-kategorileri');
+    const carousel = document.getElementById('homePromoCatCarousel');
+    const track = document.getElementById('homePromoCatTrack');
+    const prevBtn = document.getElementById('homePromoCatPrev');
+    const nextBtn = document.getElementById('homePromoCatNext');
+
+    if (!section || !track) return;
+
+    const intFmt = new Intl.NumberFormat('tr-TR');
+    const trMap = {
+      ç: 'c', Ç: 'c', ğ: 'g', Ğ: 'g', ı: 'i', İ: 'i', I: 'i',
+      ö: 'o', Ö: 'o', ş: 's', Ş: 's', ü: 'u', Ü: 'u'
+    };
+
+    const slugify = (name) =>
+      String(name || '')
+        .split('')
+        .map((ch) => trMap[ch] || ch)
+        .join('')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+
+    const esc = (str) =>
+      String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+    const updateEdges = () => {
+      const maxScroll = track.scrollWidth - track.clientWidth;
+      const left = track.scrollLeft;
+      if (carousel) {
+        carousel.classList.toggle('has-left-fade', left > 6);
+        carousel.classList.toggle('no-right-fade', maxScroll - left <= 6);
+      }
+      if (prevBtn) prevBtn.disabled = left <= 4;
+      if (nextBtn) nextBtn.disabled = maxScroll - left <= 4;
+    };
+
+    let edgeRafId = null;
+    let edgeTargetVel = 0;
+    let edgeCurrentVel = 0;
+    let edgeLastTs = 0;
+    let edgePauseUntil = 0;
+
+    const stopEdgeScroll = (immediate = false) => {
+      if (edgeRafId) {
+        cancelAnimationFrame(edgeRafId);
+        edgeRafId = null;
+      }
+      if (immediate) {
+        edgeTargetVel = 0;
+        edgeCurrentVel = 0;
+      }
+      track.classList.remove('is-edge-scrolling');
+    };
+
+    const startEdgeScrollLoop = () => {
+      if (edgeRafId) return;
+      track.classList.add('is-edge-scrolling');
+      edgeLastTs = performance.now();
+
+      const step = (now) => {
+        const dt = Math.min(0.05, Math.max(0.001, (now - edgeLastTs) / 1000));
+        edgeLastTs = now;
+
+        const rate = edgeTargetVel === 0 ? 18 : 9;
+        const smoothing = Math.min(1, dt * rate);
+        edgeCurrentVel += (edgeTargetVel - edgeCurrentVel) * smoothing;
+
+        const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+        const prevLeft = track.scrollLeft;
+
+        if (Math.abs(edgeCurrentVel) > 12) {
+          const nextLeft = Math.max(0, Math.min(maxScroll, prevLeft + edgeCurrentVel * dt));
+          track.scrollLeft = nextLeft;
+
+          if (
+            (edgeCurrentVel < 0 && nextLeft <= 0.5) ||
+            (edgeCurrentVel > 0 && nextLeft >= maxScroll - 0.5)
+          ) {
+            stopEdgeScroll(true);
+            updateEdges();
+            return;
+          }
+          edgeRafId = requestAnimationFrame(step);
+        } else if (edgeTargetVel === 0) {
+          stopEdgeScroll(true);
+        } else {
+          edgeRafId = requestAnimationFrame(step);
+        }
+      };
+
+      edgeRafId = requestAnimationFrame(step);
+    };
+
+    const stepScroll = (dir) => {
+      stopEdgeScroll(true);
+      edgePauseUntil = performance.now() + 550;
+      const amount = Math.max(360, Math.round(track.clientWidth * 0.72));
+      track.scrollBy({ left: dir * amount, behavior: 'smooth' });
+    };
+
+    if (prevBtn) prevBtn.addEventListener('click', () => stepScroll(-1));
+    if (nextBtn) nextBtn.addEventListener('click', () => stepScroll(1));
+
+    const hoverTarget = carousel || track;
+    hoverTarget.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      if (performance.now() < edgePauseUntil) return;
+
+      const rect = hoverTarget.getBoundingClientRect();
+      if (!rect.width) return;
+
+      const maxScroll = track.scrollWidth - track.clientWidth;
+      if (maxScroll <= 4) {
+        edgeTargetVel = 0;
+        return;
+      }
+
+      const relX = e.clientX - rect.left;
+      const edgeZone = Math.min(185, Math.max(96, rect.width * 0.16));
+      const minSpeed = 105;
+      const maxSpeed = 540;
+
+      let targetVel = 0;
+      if (relX < edgeZone && track.scrollLeft > 0) {
+        const ratio = Math.min(1, Math.max(0, (edgeZone - relX) / edgeZone));
+        targetVel = -(minSpeed + (maxSpeed - minSpeed) * ratio * ratio);
+      } else if (relX > rect.width - edgeZone && track.scrollLeft < maxScroll) {
+        const ratio = Math.min(1, Math.max(0, (relX - (rect.width - edgeZone)) / edgeZone));
+        targetVel = minSpeed + (maxSpeed - minSpeed) * ratio * ratio;
+      }
+
+      edgeTargetVel = targetVel;
+      if (targetVel !== 0 && !edgeRafId) {
+        startEdgeScrollLoop();
+      }
+    });
+
+    hoverTarget.addEventListener('pointerleave', () => {
+      edgeTargetVel = 0;
+    });
+
+    hoverTarget.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      stopEdgeScroll(true);
+      edgePauseUntil = performance.now() + 650;
+    });
+
+    track.addEventListener('scroll', updateEdges, { passive: true });
+    window.addEventListener('resize', updateEdges, { passive: true });
+    requestAnimationFrame(updateEdges);
+
+    fetch('./promosyonlar.json', { cache: 'no-cache' })
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then((data) => {
+        const rawList = Array.isArray(data) ? data : data.urunler || data.products || [];
+        const items = rawList.filter((item) => {
+          const stock = Number(item.stok ?? item.stock ?? 0);
+          const name = String(item.urun_adi || item.name || '').trim();
+          return name && stock > 0;
+        });
+
+        if (items.length === 0) {
+          if (!track.children.length) section.style.display = 'none';
+          return;
+        }
+
+        const counts = new Map();
+        const firstImages = new Map();
+        items.forEach((item) => {
+          const cat = String(item.ana_kategori || item.kategori || 'Genel Promosyon').trim();
+          const img = String(item.gorsel_url || item.image || '').trim();
+          counts.set(cat, (counts.get(cat) || 0) + 1);
+          if (!firstImages.has(cat) && img) firstImages.set(cat, img);
+        });
+
+        const sortedCats = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]);
+        const tabs = [['all', items.length], ...sortedCats];
+        const anyFallback =
+          items.find((i) => i.gorsel_url || i.image)?.gorsel_url ||
+          './assets/images/brand/nova-pak-logo-clean.png';
+
+        track.innerHTML = tabs
+          .map(([catName, count]) => {
+            const isAll = catName === 'all';
+            const label = isAll ? 'Tüm Promosyonlar' : esc(catName);
+            const href = isAll ? 'promosyon.html' : `promosyon.html?cat=${encodeURIComponent(catName)}`;
+            const fallbackImg = isAll ? anyFallback : firstImages.get(catName) || anyFallback;
+            const slug = slugify(catName);
+            const primaryImg = isAll
+              ? './assets/images/categories/tum-promosyonlar.webp'
+              : slug
+              ? `./assets/images/categories/${slug}.webp`
+              : fallbackImg;
+            const countLabel = `${intFmt.format(count)} Ürün`;
+
+            return `
+              <a href="${href}" class="promo-cat-card">
+                <div class="promo-cat-card__media">
+                  <img
+                    src="${esc(primaryImg)}"
+                    alt="${label}"
+                    class="promo-cat-card__img"
+                    loading="lazy"
+                    decoding="async"
+                    onerror="this.onerror=null;this.src='${esc(fallbackImg)}';"
+                  />
+                  <span class="promo-cat-card__count">${countLabel}</span>
+                </div>
+                <div class="promo-cat-card__body">
+                  <span class="promo-cat-card__title">${label}</span>
+                  <span class="promo-cat-card__indicator" aria-hidden="true"></span>
+                </div>
+              </a>
+            `;
+          })
+          .join('');
+
+        requestAnimationFrame(updateEdges);
+      })
+      .catch(() => {
+        if (!track.children.length) section.style.display = 'none';
+      });
+  }
+
+  initHomePromoCategoriesCarousel();
 
 });
