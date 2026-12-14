@@ -1,21 +1,79 @@
 {
   "referanslar": [
     {
-      "firma_adi": "Finans & Bankacılık — Yönetici & Özel Bankacılık Setleri",
-      "aciklama": "Deri evrak çantaları, bakır detaylı VIP kutulu ajanda-kalem setleri ve metal USB bellek projeleri."
-    },
-    {
-      "firma_adi": "Teknoloji & Yazılım — Yeni Çalışan (Onboarding) Kitleri",
-      "aciklama": "15.6\" darbe korumalı laptop sırt çantaları, 20.000 mAh powerbank, TWS kulaklık ve cam matara setleri."
-    },
-    {
-      "firma_adi": "Uluslararası Kongre & Zirve — Etkinlik & Fuar Çanta Çözümleri",
-      "aciklama": "Ağır gramajlı kanvas tote çantalar, körüklü kraft çantalar, tela dikişli fuar çantaları ve kurumsal promosyon kombinasyonları."
-    },
-    {
       "firma_adi": "Kahve Dünyası",
       "logo": "/assets/uploads/Gemini_Generated_Image_xqml8mxqml8mxqml.jpeg",
-      "aciklama": "Kurumsal mağaza ve etkinlik süreçleri için özel baskılı kraft çanta, bez çanta ve promosyon çözümleri."
+      "aciklama": "Kurumsal mağaza ve etkinlik süreçleri için özel baskılı karton bardak, kraft çanta ve bez çanta çözümleri."
+    },
+    {
+      "firma_adi": "Cumhurbaşkanlığı Millet Kütüphanesi",
+      "logo": "/assets/uploads/ref-millet-kutuphanesi.png",
+      "aciklama": "Kurumsal ziyaretçiler, kültür etkinlikleri ve sergiler için özel logolu ve körüklü tela çanta imalatı."
+    },
+    {
+      "firma_adi": "T.C. Enerji ve Tabii Kaynaklar Bakanlığı",
+      "logo": "/assets/uploads/ref-enerji-bakanligi.png",
+      "aciklama": "Resmi zirve, konferans ve kurumsal organizasyonlar için dikey ve yatay özel baskılı tela çanta üretimi."
+    },
+    {
+      "firma_adi": "T.C. Tarım ve Orman Bakanlığı",
+      "logo": "/assets/uploads/ref-tarim-orman.png",
+      "aciklama": "Yüksek taşıma mukavemetine sahip, kurumsal kimliğe uygun baskılı dikişli bez çanta imalatı."
+    },
+    {
+      "firma_adi": "AFAD",
+      "logo": "/assets/uploads/ref-afad.png",
+      "aciklama": "T.C. İçişleri Bakanlığı Afet ve Acil Durum Yönetimi Başkanlığı için dayanıklı dikişli çanta üretimi."
+    },
+    {
+      "firma_adi": "Orman Genel Müdürlüğü",
+      "logo": "/assets/uploads/ref-orman-genel-mudurlugu.png",
+      "aciklama": "Yeşil Vatan çevre bilinci projelerine özel geri dönüştürülebilir ve tekrar kullanılabilir dikişli çanta çözümleri."
+    },
+    {
+      "firma_adi": "Ankara Büyükşehir Belediyesi",
+      "logo": "/assets/uploads/ref-ankara-buyuksehir.png",
+      "aciklama": "Belediye sosyal projeleri ve kurumsal dağıtımlar için yüksek adetli özel baskılı tela çanta imalatı."
+    },
+    {
+      "firma_adi": "A101",
+      "logo": "/assets/uploads/ref-a101.png",
+      "aciklama": "Perakende ve zincir market kullanımına uygun, yüksek dayanımlı ve canlı baskılı 3D laminasyon çanta üretimi."
+    },
+    {
+      "firma_adi": "Lokman Hekim Üniversitesi Hastanesi",
+      "logo": "/assets/uploads/ref-lokman-hekim.png",
+      "aciklama": "Sağlık ve eğitim etkinlikleri ile hasta bilgilendirme kitleri için kurumsal baskılı el geçme tela çanta imalatı."
+    },
+    {
+      "firma_adi": "Sınav Eğitim Kurumları",
+      "logo": "/assets/uploads/ref-sinav-egitim.png",
+      "aciklama": "Öğrenci kayıt dönemleri ve kurumsal tanıtım materyalleri için çok renkli baskılı tela çanta üretimi."
+    },
+    {
+      "firma_adi": "TDV Kitabevi",
+      "logo": "/assets/uploads/ref-tdv-kitabevi.png",
+      "aciklama": "Kitap, yayın ve fuar satışları için yüksek mukavemetli el geçme ve körüklü tela çanta çözümleri."
+    },
+    {
+      "firma_adi": "Anadolu Frisch Markt",
+      "logo": "/assets/uploads/ref-anadolu-frisch-markt.png",
+      "aciklama": "Avrupa ihracat standartlarında üretilen, geniş taban körüklü ve takviyeli dikişli market tela çantaları."
+    },
+    {
+      "firma_adi": "İşler Pastaneleri",
+      "logo": "/assets/uploads/ref-isler-pastaneleri.png",
+      "aciklama": "Pastane ve fırın paket servisine özel geniş taban hacimli, kurumsal logolu kulplu tela çanta üretimi."
+    },
+    {
+      "firma_adi": "Anisma Tours & Congresses",
+      "logo": "/assets/uploads/ref-anisma-tours.png",
+      "aciklama": "Uluslararası kongre, fuar ve kurumsal seyahat organizasyonları için özel baskılı etkinlik çantaları."
+    },
+    {
+      "firma_adi": "Gallo Rosso Artisan Coffee",
+      "logo": "/assets/uploads/ref-gallo-rosso.png",
+      "aciklama": "Sıcak ve soğuk kahve sunumlarına özel, gıda uyumlu ve sızdırmaz kurumsal baskılı karton bardak imalatı."
     }
   ]
 }
