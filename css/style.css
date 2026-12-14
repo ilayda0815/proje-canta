@@ -8299,3 +8299,45 @@ button {
     display: none !important;
   }
 }
+
+/* ==========================================================================
+   ÜST DUYURU BANDI (Site Ayarları -> Menü & Footer)
+   ========================================================================== */
+.np-announcement-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1005;
+  min-height: 36px;
+  padding: 7px 16px;
+  background: var(--color-primary-navy, #102D4C);
+  color: #f3ede3;
+  font-family: var(--font-heading);
+  font-size: 0.8rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+  border-bottom: 1px solid rgba(165, 132, 101, 0.35);
+}
+
+.np-announcement-bar a {
+  color: #f3ede3;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.np-announcement-bar a:hover {
+  color: #e2a481;
+}
+
+body.has-announcement .site-header {
+  top: 36px;
+}
+
+body.has-announcement .page-hero {
+  padding-top: calc(var(--header-height) + 74px);
+}

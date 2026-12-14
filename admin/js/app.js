@@ -5,6 +5,7 @@
 
 import { api, setUnauthorizedHandler } from './api.js';
 import { loadCorporateTab } from './corporate.js';
+import { loadHomepageTab } from './homepage.js';
 import {
   bindImageUpload,
   closeModal,
@@ -63,13 +64,17 @@ const TAB_META = {
     title: 'Referanslar',
     subtitle: 'Kurumsal referans kartlarını ve logolarını yönetin',
   },
+  homepage: {
+    title: 'Ana Sayfa & Vitrin',
+    subtitle: 'Ana sayfa bölümlerini yukarıdan aşağıya 5 akordeon kart halinde düzenleyin',
+  },
   corporate: {
     title: 'Kurumsal Yönetim',
-    subtitle: 'Firma profili, yönetim ve ekip, grup şirketleri, misyon-vizyon, ödüller ve S.S.S. içeriklerini yönetin',
+    subtitle: 'Kurumsal butonları, özel sayfaları ve 6 kurumsal bölüm içeriğini yönetin',
   },
   settings: {
     title: 'Site Ayarları',
-    subtitle: 'İletişim, Hero, Hakkımızda metinleri ve XML besleme bağlantısı',
+    subtitle: 'İletişim & WhatsApp, Menü & Footer ve Genel SEO ayarları',
   },
 };
 
@@ -222,6 +227,7 @@ async function switchTab(tabName) {
     if (target === 'categories') await loadCategoriesTable();
     if (target === 'sectors') await loadSectorsTable();
     if (target === 'references') await loadReferencesGrid();
+    if (target === 'homepage') await loadHomepageTab();
     if (target === 'corporate') await loadCorporateTab();
     if (target === 'settings') await loadSettingsForm();
   } catch (err) {
@@ -1409,45 +1415,44 @@ function openReferenceModal(ref) {
 }
 
 // =============================================================================
-// 6. SİTE AYARLARI
+// 8. SİTE AYARLARI (3 ALT SEKME: İletişim & WhatsApp | Menü & Footer | Genel & SEO)
 // =============================================================================
 const SETTING_FIELDS = [
   'firma_adi',
   'firma_yetkili',
   'telefon',
   'whatsapp',
+  'whatsapp_template',
   'email',
-  'instagram',
+  'calisma_saatleri',
   'adres',
+  'instagram',
+  'social_facebook',
+  'social_linkedin',
+  'social_youtube',
+  'duyuru_metni',
+  'duyuru_link',
+  'footer_aciklama',
   'slogan',
-  'hero_baslik',
-  'hero_aciklama',
-  'hakkimizda_baslik',
-  'hakkimizda_alt_baslik',
-  'hakkimizda_icerik',
-  'hakkimizda_gorsel',
-  'stat_1_main',
-  'stat_1_accent',
-  'stat_1_label',
-  'stat_2_main',
-  'stat_2_accent',
-  'stat_2_label',
-  'stat_3_main',
-  'stat_3_accent',
-  'stat_3_label',
-  'stat_4_main',
-  'stat_4_accent',
-  'stat_4_label',
+  'footer_copyright',
+  'seo_title',
+  'seo_description',
   'xml_feed_url',
 ];
 
 const settingsForm = document.getElementById('settingsForm');
 const saveSettingsBtn = document.getElementById('saveSettingsBtn');
 
-bindImageUpload({
-  fileInput: document.getElementById('set_hakkimizda_gorsel_file'),
-  urlInput: document.getElementById('set_hakkimizda_gorsel'),
-  previewImg: document.getElementById('set_hakkimizda_gorsel_preview'),
+document.querySelectorAll('#settingsSubtabsBar [data-settings-subtab]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const target = btn.dataset.settingsSubtab;
+    document.querySelectorAll('#settingsSubtabsBar [data-settings-subtab]').forEach((b) => {
+      b.classList.toggle('is-active', b.dataset.settingsSubtab === target);
+    });
+    document.querySelectorAll('[data-settings-panel]').forEach((panel) => {
+      panel.classList.toggle('is-hidden', panel.dataset.settingsPanel !== target);
+    });
+  });
 });
 
 async function loadSettingsForm() {
@@ -1461,15 +1466,9 @@ async function loadSettingsForm() {
     }
   }
 
-  const aboutImgUrl = state.settings.hakkimizda_gorsel || '';
-  const prev = document.getElementById('set_hakkimizda_gorsel_preview');
-  if (prev) {
-    if (aboutImgUrl) {
-      prev.src = aboutImgUrl;
-      prev.classList.remove('is-hidden');
-    } else {
-      prev.classList.add('is-hidden');
-    }
+  const duyuruToggle = document.getElementById('set_duyuru_aktif');
+  if (duyuruToggle) {
+    duyuruToggle.checked = state.settings.duyuru_aktif === '1' || state.settings.duyuru_aktif === 'true';
   }
 }
 
@@ -1479,6 +1478,10 @@ settingsForm.addEventListener('submit', async (e) => {
   for (const key of SETTING_FIELDS) {
     const el = document.getElementById(`set_${key}`);
     if (el) payload[key] = el.value.trim();
+  }
+  const duyuruToggle = document.getElementById('set_duyuru_aktif');
+  if (duyuruToggle) {
+    payload.duyuru_aktif = duyuruToggle.checked ? '1' : '0';
   }
 
   setButtonLoading(saveSettingsBtn, true, 'Kaydediliyor...');

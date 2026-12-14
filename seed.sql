@@ -1222,6 +1222,36 @@ INSERT OR IGNORE INTO site_settings (key, value) VALUES ('stat_3_label', 'Tasar�
 INSERT OR IGNORE INTO site_settings (key, value) VALUES ('stat_4_main', '%99');
 INSERT OR IGNORE INTO site_settings (key, value) VALUES ('stat_4_accent', '.4');
 INSERT OR IGNORE INTO site_settings (key, value) VALUES ('stat_4_label', 'Zamanında Teslimat Başarısı');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('hero_eyebrow', '01 / ÖZEL İMALAT • PREMİUM AMBALAJ');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('hero_cta_primary', 'Koleksiyonu İncele');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('hero_cta_secondary', 'Hızlı Teklif Al →');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('sustain_tag', 'Döngüsel Ekonomi & Ekoloji');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('sustain_title', 'Geleceğe Sorumluluk: Plastik Poşet vs. Nova Pak');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('sustain_plastic_badge', 'Geleneksel Tek Kullanımlık Plastik');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('sustain_plastic_title', 'Çevre Kirliliği ve Zayıf Marka Algısı');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('sustain_plastic_items', '[{"title":"12 Dakikalık Ömür:","desc":"Birkaç dakika içinde çöpe atılır, doğada 500 yıl yok olmaz."},{"title":"Solventli Boyalar:","desc":"Gıdaya ve çevreye zararlı kimyasal mürekkepler barındırır."},{"title":"Sıfır Prestij Değeri:","desc":"Müşteri tarafından saklanmaz, markanıza katma değer katmaz."}]');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('sustain_eco_badge', 'Nova Pak Doğa Dostu Çanta İmalatı');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('sustain_eco_title', 'Yeniden Kullanılabilir & Çevreye Duyarlı Ambalaj');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('sustain_eco_items', '[{"title":"Yeniden Kullanılabilir:","desc":"Plastik yerine yeniden kullanılabilir bez çanta tercih ederek çevreye duyarlı bir adım atın."},{"title":"Doğa Dostu Alternatif:","desc":"Tek kullanımlık poşet atıklarını azaltarak sürdürülebilir bir geleceğe katkı sağlayın."},{"title":"Kalıcı Marka Prestiji:","desc":"Uzun ömürlü ve dayanıklı kullanım sunan bez çantalar ile logonuz sürekli görünür kalsın."}]');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('process_tag', 'Üretim Standartlarımız');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('process_title', 'Konseptten Sevkiyata: 4 Kusursuz Adım');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('process_steps', '[{"step":"01","title":"İhtiyaç & Ebat Analizi","desc":"Sektörünüze, ürün boyutlarınıza ve kurumsal kimliğinize göre en uygun kumaş kalınlığı ve körük geometrisi belirlenir."},{"step":"02","title":"3D Tasarım & Numune Onayı","desc":"Logonuz grafik ekibimizce modellenir; 24 saat içinde 3D dijital görsel ve fiziksel numune hazırlanarak onayınıza sunulur."},{"step":"03","title":"Yüksek Kaliteli İmalat","desc":"Otomatik dikiş hatlarımızda, birinci sınıf iplik ve kumaş hammaddeleriyle sıfır hata ve kopmaz mukavemet standardıyla imal edilir."},{"step":"04","title":"Zamanında Güvenli Sevkiyat","desc":"Kalite kontrol süreçlerinin ardından paletli, hijyenik ve korumalı paketlemeyle fabrikanıza veya deponuza zamanında teslim edilir."}]');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('cta_tag', 'Kurumsal İmalatçı Avantajı');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('cta_title', 'Özgür KIRMAZ • NOVA PAK ÇANTA & PROMOSYON');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('cta_desc', 'Doğrudan imalatçı fiyatlarıyla toptan tela çanta, ham bez çanta, karton bardak, laminasyon ve dikişli çanta siparişleriniz için bize ulaşın.');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('cta_secondary_btn', 'Fabrika & İletişim Bilgileri →');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('whatsapp_template', 'Merhaba Nova Pak, hızlı fiyat ve numune talebinde bulunmak istiyorum.');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('calisma_saatleri', 'Pzt – Cmt: 09:00 – 19:00');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('footer_aciklama', 'Tek kullanımlı ve çok kullanımlı bez çanta, karton çanta ve kraft ambalaj imalatında sektör lideri kurumsal çözüm ortağınız.');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('footer_copyright', '© 2026 NOVA PAK ÇANTA & PROMOSYON — Tüm Hakları Saklıdır.');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('duyuru_aktif', '0');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('duyuru_metni', '');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('duyuru_link', '');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('social_facebook', '');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('social_linkedin', '');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('social_youtube', '');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('seo_title', 'Nova Pak | Tek Kullanımlı Çanta İmalatı — Doğa Dostu Çözümler');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('seo_description', 'Nova Pak tela çanta, ham bez çanta, karton bardak, laminasyon 3D çanta ve dikişli çanta imalatı. Tüm sektörlere özel toptan baskılı çözümler.');
 
 -- 8. Kurumsal Sayfalar & Dinamik Butonlar (6 yerleşik builtin sayfa)
 INSERT OR IGNORE INTO corporate_pages (page_key, button_label, page_type, is_active, sort_order, hero_tag, hero_title, hero_desc, section_tag, section_title, section_intro, body_content, cards_json, content_json) VALUES (

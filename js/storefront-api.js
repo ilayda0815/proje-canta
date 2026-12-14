@@ -428,6 +428,151 @@
       if (heroDescEl) heroDescEl.textContent = String(settings.hero_aciklama).trim();
     }
 
+    if (settings.hero_eyebrow) {
+      const el = document.querySelector('[data-cms="hero_eyebrow"]');
+      if (el) el.textContent = String(settings.hero_eyebrow).trim();
+    }
+    if (settings.hero_cta_primary) {
+      const el = document.querySelector('[data-cms="hero_cta_primary"]');
+      if (el) el.textContent = String(settings.hero_cta_primary).trim();
+    }
+    if (settings.hero_cta_secondary) {
+      const el = document.querySelector('[data-cms="hero_cta_secondary"]');
+      if (el) el.textContent = String(settings.hero_cta_secondary).trim();
+    }
+
+    // Plastik Poşet vs. Nova Pak Karşılaştırma Bölümü (index.html)
+    const setTextCms = (key, val) => {
+      if (!val) return;
+      document.querySelectorAll(`[data-cms="${key}"]`).forEach((el) => {
+        el.textContent = String(val).trim();
+      });
+    };
+    const setSplitColonHeading = (key, val) => {
+      if (!val) return;
+      const clean = String(val).trim();
+      const idx = clean.indexOf(':');
+      const html =
+        idx > 0 && idx < clean.length - 1
+          ? `${esc(clean.slice(0, idx + 1))} <span class="serif-accent">${esc(clean.slice(idx + 1).trim())}</span>`
+          : formatTwoToneHeading(clean, '');
+      document.querySelectorAll(`[data-cms="${key}"]`).forEach((el) => {
+        el.innerHTML = html;
+      });
+    };
+
+    setTextCms('sustain_tag', settings.sustain_tag);
+    setSplitColonHeading('sustain_title', settings.sustain_title);
+    setTextCms('sustain_plastic_badge', settings.sustain_plastic_badge);
+    setTextCms('sustain_plastic_title', settings.sustain_plastic_title);
+    setTextCms('sustain_eco_badge', settings.sustain_eco_badge);
+    setTextCms('sustain_eco_title', settings.sustain_eco_title);
+
+    const renderCompareList = (key, rawJson, iconChar, iconMod) => {
+      const ul = document.querySelector(`[data-cms="${key}"]`);
+      if (!ul || !rawJson) return;
+      try {
+        const arr = JSON.parse(rawJson);
+        if (Array.isArray(arr) && arr.length > 0) {
+          ul.innerHTML = arr
+            .map(
+              (item) => `
+                <li class="sustainability-item">
+                  <span class="sustainability-item__icon sustainability-item__icon--${iconMod}">${iconChar}</span>
+                  <div>${item.title ? `<strong>${esc(item.title)}</strong> ` : ''}${esc(item.desc || '')}</div>
+                </li>
+              `
+            )
+            .join('');
+        }
+      } catch {
+        // geçersiz JSON
+      }
+    };
+    renderCompareList('sustain_plastic_items', settings.sustain_plastic_items, '✕', 'bad');
+    renderCompareList('sustain_eco_items', settings.sustain_eco_items, '✓', 'good');
+
+    // Üretim Standartlarımız (01-04)
+    setTextCms('process_tag', settings.process_tag);
+    setSplitColonHeading('process_title', settings.process_title);
+    const procGrid = document.querySelector('[data-cms="process_steps"]');
+    if (procGrid && settings.process_steps) {
+      try {
+        const steps = JSON.parse(settings.process_steps);
+        if (Array.isArray(steps) && steps.length > 0) {
+          procGrid.innerHTML = steps
+            .map(
+              (st, idx) => `
+                <div class="process-card">
+                  <div class="process-card__step">${esc(st.step || String(idx + 1).padStart(2, '0'))}</div>
+                  <h3 class="process-card__title">${esc(st.title || '')}</h3>
+                  <p class="process-card__desc">${esc(st.desc || '')}</p>
+                </div>
+              `
+            )
+            .join('');
+        }
+      } catch {
+        // geçersiz JSON
+      }
+    }
+
+    // Lacivert İmalatçı CTA Bandı
+    setTextCms('cta_tag', settings.cta_tag);
+    setTextCms('cta_title', settings.cta_title);
+    setTextCms('cta_desc', settings.cta_desc);
+    setTextCms('cta_secondary_btn', settings.cta_secondary_btn);
+
+    // Çalışma Saatleri
+    setTextCms('calisma_saatleri', settings.calisma_saatleri);
+
+    // Footer Marka Açıklaması, Slogan & Telif Hakkı
+    if (settings.footer_aciklama) {
+      document.querySelectorAll('.footer-brand__desc').forEach((el) => {
+        el.textContent = String(settings.footer_aciklama).trim();
+      });
+    }
+    if (settings.slogan) {
+      const cleanSlogan = String(settings.slogan).trim();
+      document.querySelectorAll('.footer-bottom__motto').forEach((el) => {
+        el.textContent = cleanSlogan.startsWith('"') ? cleanSlogan : `"${cleanSlogan}"`;
+      });
+    }
+    if (settings.footer_copyright) {
+      document.querySelectorAll('.footer-bottom p:first-child').forEach((el) => {
+        el.textContent = String(settings.footer_copyright).trim();
+      });
+    }
+
+    // Ana Sayfa SEO Başlığı & Meta Açıklaması
+    const isHomePage = window.location.pathname === '/' || window.location.pathname.endsWith('/index.html');
+    if (isHomePage) {
+      if (settings.seo_title) document.title = String(settings.seo_title).trim();
+      if (settings.seo_description) {
+        const metaDesc = document.querySelector('meta[name="description"]');
+        if (metaDesc) metaDesc.setAttribute('content', String(settings.seo_description).trim());
+      }
+    }
+
+    // Üst Duyuru Bandı (duyuru_aktif === '1' ve metin doluysa)
+    const existingBar = document.getElementById('npAnnouncementBar');
+    const annActive = settings.duyuru_aktif === '1' || settings.duyuru_aktif === 'true';
+    const annText = String(settings.duyuru_metni || '').trim();
+    const annLink = String(settings.duyuru_link || '').trim();
+    if (annActive && annText) {
+      const bar = existingBar || document.createElement('div');
+      bar.id = 'npAnnouncementBar';
+      bar.className = 'np-announcement-bar';
+      bar.innerHTML = annLink
+        ? `<a href="${esc(annLink)}">${esc(annText)}</a>`
+        : `<span>${esc(annText)}</span>`;
+      if (!existingBar) document.body.prepend(bar);
+      document.body.classList.add('has-announcement');
+    } else {
+      if (existingBar) existingBar.remove();
+      document.body.classList.remove('has-announcement');
+    }
+
     // Tüm telefon linkleri
     if (telefon && telefonDigits) {
       document.querySelectorAll('a[href^="tel:"]').forEach((a) => {
@@ -439,11 +584,15 @@
     }
 
     // Tüm WhatsApp linkleri
+    const waTemplate = String(settings.whatsapp_template || '').trim();
     if (waDigits) {
       document.querySelectorAll('a[href*="wa.me/"]').forEach((a) => {
         const prevHref = a.getAttribute('href') || '';
         const qIndex = prevHref.indexOf('?');
-        const queryPart = qIndex >= 0 ? prevHref.slice(qIndex) : '';
+        let queryPart = qIndex >= 0 ? prevHref.slice(qIndex) : '';
+        if (waTemplate && (a.classList.contains('whatsapp-float-btn') || a.querySelector('[data-cms="whatsapp_cta"]'))) {
+          queryPart = `?text=${encodeURIComponent(waTemplate)}`;
+        }
         a.setAttribute('href', `https://wa.me/${waDigits}${queryPart}`);
       });
 
@@ -1004,6 +1153,15 @@
 
     // Tüm sayfalarda header, footer, mobil menü ve kurumsal buton çubuğunu güncelle
     applyCorporateNavigation(data.pages_list || []);
+
+    // Ana sayfadaki S.S.S. bölümünü Kurumsal Yönetim -> S.S.S. listesinden otomatik besle
+    const homeFaqEl = document.querySelector('[data-corp-faq-list="home"]');
+    if (homeFaqEl) {
+      const faqs = Array.isArray(data.faqs) ? data.faqs : [];
+      if (faqs.length > 0) {
+        homeFaqEl.innerHTML = renderFaqListHtml(faqs.slice(0, 5));
+      }
+    }
 
     const mainEl = document.querySelector('[data-corp-page]');
     if (!mainEl) return;

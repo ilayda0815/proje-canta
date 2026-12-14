@@ -200,7 +200,7 @@
                   <div class="hero-content">
                     <div class="hero-eyebrow">
                       <span class="hero-eyebrow__pulse" aria-hidden="true"></span>
-                      <span class="hero-eyebrow__text">01 / ÖZEL İMALAT &bull; PREMİUM AMBALAJ</span>
+                      <span class="hero-eyebrow__text" data-cms="hero_eyebrow">01 / ÖZEL İMALAT &bull; PREMİUM AMBALAJ</span>
                     </div>
 
                     <h1 class="hero-title" data-cms="hero_baslik">
@@ -213,10 +213,10 @@
 
                     <div class="hero-actions">
                       <a href="#urunler" class="hero-btn-primary">
-                        <span>Koleksiyonu İncele</span>
+                        <span data-cms="hero_cta_primary">Koleksiyonu İncele</span>
                       </a>
                       <a href="https://wa.me/905305684416?text=Merhaba%20Nova%20Pak%2C%20toptan%20%C3%A7anta%20imalat%C4%B1%20i%C3%A7in%20bilgi%20ve%20fiyat%20teklifi%20almak%20istiyorum." target="_blank" rel="noopener" class="hero-link-secondary">
-                        <span>Hızlı Teklif Al &rarr;</span>
+                        <span data-cms="hero_cta_secondary">Hızlı Teklif Al &rarr;</span>
                       </a>
                     </div>
                   </div>
@@ -1007,8 +1007,8 @@
         
         <div class="section-header reveal">
           <div class="section-header__left">
-            <div class="section-tag">Döngüsel Ekonomi &amp; Ekoloji</div>
-            <h2 class="section-title">Geleceğe Sorumluluk: <span class="serif-accent">Plastik Poşet vs. Nova Pak</span></h2>
+            <div class="section-tag" data-cms="sustain_tag">Döngüsel Ekonomi &amp; Ekoloji</div>
+            <h2 class="section-title" data-cms="sustain_title">Geleceğe Sorumluluk: <span class="serif-accent">Plastik Poşet vs. Nova Pak</span></h2>
           </div>
           <div>
             <a href="kategori.html" class="btn btn--secondary">
@@ -1021,11 +1021,11 @@
           <!-- Sol: Plastik -->
           <div class="sustainability-col sustainability-col--plastic">
             <div class="sustainability-badge sustainability-badge--bad">
-              <span>✕</span> Geleneksel Tek Kullanımlık Plastik
+              <span>✕</span> <span data-cms="sustain_plastic_badge">Geleneksel Tek Kullanımlık Plastik</span>
             </div>
-            <h3 class="sustainability-title">Çevre Kirliliği ve Zayıf Marka Algısı</h3>
+            <h3 class="sustainability-title" data-cms="sustain_plastic_title">Çevre Kirliliği ve Zayıf Marka Algısı</h3>
             
-            <ul class="sustainability-list">
+            <ul class="sustainability-list" data-cms="sustain_plastic_items">
               <li class="sustainability-item">
                 <span class="sustainability-item__icon sustainability-item__icon--bad">✕</span>
                 <div><strong>12 Dakikalık Ömür:</strong> Birkaç dakika içinde çöpe atılır, doğada 500 yıl yok olmaz.</div>
@@ -1044,11 +1044,11 @@
           <!-- Sağ: Nova Pak -->
           <div class="sustainability-col sustainability-col--eco">
             <div class="sustainability-badge sustainability-badge--good">
-              <span>✓</span> Nova Pak Doğa Dostu Çanta İmalatı
+              <span>✓</span> <span data-cms="sustain_eco_badge">Nova Pak Doğa Dostu Çanta İmalatı</span>
             </div>
-            <h3 class="sustainability-title">Yeniden Kullanılabilir &amp; Çevreye Duyarlı Ambalaj</h3>
+            <h3 class="sustainability-title" data-cms="sustain_eco_title">Yeniden Kullanılabilir &amp; Çevreye Duyarlı Ambalaj</h3>
             
-            <ul class="sustainability-list">
+            <ul class="sustainability-list" data-cms="sustain_eco_items">
               <li class="sustainability-item">
                 <span class="sustainability-item__icon sustainability-item__icon--good">✓</span>
                 <div><strong>Yeniden Kullanılabilir:</strong> Plastik yerine yeniden kullanılabilir bez çanta tercih ederek çevreye duyarlı bir adım atın.</div>
@@ -1076,8 +1076,8 @@
         
         <div class="section-header reveal">
           <div class="section-header__left">
-            <div class="section-tag">Üretim Standartlarımız</div>
-            <h2 class="section-title">Konseptten Sevkiyata: <span class="serif-accent">4 Kusursuz Adım</span></h2>
+            <div class="section-tag" data-cms="process_tag">Üretim Standartlarımız</div>
+            <h2 class="section-title" data-cms="process_title">Konseptten Sevkiyata: <span class="serif-accent">4 Kusursuz Adım</span></h2>
           </div>
           <div>
             <a href="firma-profili.html" class="btn btn--secondary">
@@ -1086,7 +1086,7 @@
           </div>
         </div>
 
-        <div class="process-grid reveal">
+        <div class="process-grid reveal" data-cms="process_steps">
           <div class="process-card">
             <div class="process-card__step">01</div>
             <h3 class="process-card__title">İhtiyaç &amp; Ebat Analizi</h3>
@@ -1155,12 +1155,33 @@
           </div>
         </div>
 
+        <!-- Ana Sayfa Sıkça Sorulan Sorular (Kurumsal Yönetim -> S.S.S.'den dinamik dolar) -->
+        <div class="home-faq-wrap reveal" style="margin-top: 64px;">
+          <div class="section-header">
+            <div class="section-header__left">
+              <div class="section-tag">Merak Edilenler</div>
+              <h2 class="section-title">Sıkça Sorulan <span class="serif-accent">Sorular</span></h2>
+            </div>
+            <div>
+              <a href="sss.html" class="btn btn--secondary">
+                <span>Tüm Sorular &rarr;</span>
+              </a>
+            </div>
+          </div>
+          <div class="faq-list" data-corp-faq-list="home">
+            <details class="faq-item" open>
+              <summary class="faq-item__question">Bez çanta siparişlerinde minimum üretim adedi (MOQ) nedir?</summary>
+              <div class="faq-item__answer">Model, kumaş türü (nonwoven tela, ham bez, kanvas veya laminasyonlu) ve seçilen baskı tekniğine göre minimum sipariş adetlerimiz 100 adet ile 500 adet arasında değişmektedir.</div>
+            </details>
+          </div>
+        </div>
+
         <!-- Hızlı Teklif & Numune Çağrı Bannerı (CTA Box) -->
         <div class="home-cta-banner reveal">
           <div>
-            <div class="home-cta-banner__tag">Kurumsal İmalatçı Avantajı</div>
-            <h3 class="home-cta-banner__title">Özgür KIRMAZ &bull; NOVA PAK ÇANTA &amp; PROMOSYON</h3>
-            <p class="home-cta-banner__desc">
+            <div class="home-cta-banner__tag" data-cms="cta_tag">Kurumsal İmalatçı Avantajı</div>
+            <h3 class="home-cta-banner__title" data-cms="cta_title">Özgür KIRMAZ &bull; NOVA PAK ÇANTA &amp; PROMOSYON</h3>
+            <p class="home-cta-banner__desc" data-cms="cta_desc">
               Doğrudan imalatçı fiyatlarıyla toptan tela çanta, ham bez çanta, karton bardak, laminasyon ve dikişli çanta siparişleriniz için bize ulaşın.
             </p>
           </div>
@@ -1169,7 +1190,7 @@
               <span data-cms="whatsapp_cta">WhatsApp: +90 530 568 44 16</span>
             </a>
             <a href="iletisim.html" class="btn btn--secondary" style="border-color: rgba(226, 211, 193, 0.4); color: var(--color-white); justify-content: center;">
-              <span>Fabrika &amp; İletişim Bilgileri &rarr;</span>
+              <span data-cms="cta_secondary_btn">Fabrika &amp; İletişim Bilgileri &rarr;</span>
             </a>
           </div>
         </div>
