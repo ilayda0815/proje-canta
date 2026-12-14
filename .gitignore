@@ -20,6 +20,7 @@ desktop.ini
 
 # Environment & Sensitive Files
 .env
+.env*
 .env.local
 .env.*.local
 *.pem
@@ -37,4 +38,6 @@ yarn-error.log*
 node_modules/
 dist/
 build/
+.wrangler/
+.dev.vars
 akdeniz.xml

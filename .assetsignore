@@ -1,0 +1,22 @@
+# Cloudflare Workers Static Assets tarafında dışlanacak sunucu/yapılandırma dosyaları
+src/
+scripts/
+node_modules/
+.git/
+.github/
+.wrangler/
+wrangler.toml
+package.json
+package-lock.json
+tsconfig.json
+schema.sql
+seed.sql
+.dev.vars
+.dev.vars.example
+.pages.yml
+.gitignore
+.gitattributes
+.assetsignore
+README.md
+PROJE_NOTLARI.md
+LICENSE

@@ -1,0 +1,37 @@
+name = "proje-canta"
+main = "src/index.ts"
+compatibility_date = "2025-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Statik Site Dosyaları (Mevcut HTML/CSS/JS/Görseller)
+# API ve medya istekleri önce Worker'a yönlendirilir, diğer statik dosyalar doğrudan edge üzerinden sunulur.
+[assets]
+directory = "."
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/media/*"]
+
+# Cloudflare D1 Veritabanı Binding
+# Üretim ortamında `wrangler d1 create proje-canta-db` çıktısındaki database_id değerini yazın.
+[[d1_databases]]
+binding = "DB"
+database_name = "proje-canta-db"
+database_id = "00000000-0000-0000-0000-000000000000"
+
+# Cloudflare R2 Görsel Deposu Binding
+# Üretim ortamında `wrangler r2 bucket create proje-canta-media` ile oluşturun.
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "proje-canta-media"
+
+# Zamanlanmış XML Senkronizasyonu (Cron Trigger) — Günde 2 kez (UTC 06:00 ve 18:00)
+[triggers]
+crons = ["0 6,18 * * *"]
+
+# Ortam Değişkenleri (Placeholder)
+# NOT: Üretimde hassas değerleri (ADMIN_PASSWORD_HASH, JWT_SECRET, XML_FEED_URL)
+# `wrangler secret put <KEY>` ile tanımlayın; yerelde `.dev.vars` dosyasını kullanın.
+[vars]
+XML_FEED_URL = "https://example.com/feed.xml"
+ADMIN_USERNAME = "admin"
+ADMIN_PASSWORD_HASH = "REPLACE_WITH_PASSWORD_HASH"
+JWT_SECRET = "REPLACE_WITH_STRONG_JWT_SECRET"

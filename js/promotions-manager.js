@@ -13,7 +13,7 @@
 class PromotionCatalogManager {
   constructor(options = {}) {
     this.options = {
-      dataUrl: './promosyonlar.json',
+      dataUrl: '/api/products?source=xml&limit=1000',
       containerId: 'promotionProductsGrid',
       emptyStateId: 'promotionEmptyState',
       noResultsId: 'promotionNoResults',
@@ -85,7 +85,13 @@ class PromotionCatalogManager {
     const sort = params.get('sort') || 'default';
 
     const validCats = new Set(this.allItems.map((i) => i.ana_kategori));
-    this.currentCategory = cat !== 'all' && validCats.has(cat) ? cat : 'all';
+    const slugMatch = this.allItems.find((i) => i.category_slug === cat);
+    this.currentCategory =
+      cat !== 'all' && validCats.has(cat)
+        ? cat
+        : slugMatch
+        ? slugMatch.ana_kategori
+        : 'all';
 
     if (this.currentCategory !== 'all' && sub !== 'all') {
       const validSubs = new Set(
@@ -237,11 +243,19 @@ class PromotionCatalogManager {
       resetBtn.addEventListener('click', () => this.resetFilters());
     }
 
-    // Dış event desteği
+    // Dış event desteği & dinamik WhatsApp ayarı
     window.addEventListener('novaPak:addPromotions', (e) => {
       if (Array.isArray(e.detail)) {
         this.setItems(e.detail);
       }
+    });
+
+    window.addEventListener('novapak:settings-loaded', () => {
+      if (window.NOVA_PAK_API) {
+        const wa = window.NOVA_PAK_API.getState().whatsapp;
+        if (wa) this.options.whatsappNumber = wa;
+      }
+      if (this.allItems.length > 0) this.applyFiltersAndRender();
     });
   }
 
@@ -253,41 +267,57 @@ class PromotionCatalogManager {
 
   async loadFromJson(url) {
     try {
+      if (window.NOVA_PAK_API) {
+        const wa = window.NOVA_PAK_API.getState().whatsapp;
+        if (wa) this.options.whatsappNumber = wa;
+      }
       const response = await fetch(url, { cache: 'no-cache' });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = await response.json();
-      const rawList = Array.isArray(data) ? data : data.urunler || data.products || [];
+      const rawList = Array.isArray(data) ? data : data.products || data.urunler || [];
       this.setItems(rawList);
     } catch (err) {
-      console.warn('promosyonlar.json yüklenemedi:', err);
+      console.warn('Promosyon API yüklenemedi:', err);
       this.setItems([]);
     }
   }
 
   normalizeItem(raw) {
-    const stockNum = Number(raw.stok ?? raw.stock ?? 0);
-    const priceNum = Number(raw.fiyat ?? raw.price ?? 0);
+    const stockNum = Number(raw.stock ?? raw.stok ?? 0);
+    const basePrice = Number(raw.base_price ?? raw.fiyat ?? raw.price ?? 0);
+    const finalPrice = Number(raw.final_price ?? basePrice);
+    const discRate = Number(raw.effective_discount_rate ?? 0);
+    const specsStr = String(raw.specs || '');
+    const specParts = specsStr.split('|').map((s) => s.trim()).filter(Boolean);
+    const kodFromSpecs = (specParts.find((s) => /^Kod:/i.test(s)) || '').replace(/^Kod:\s*/i, '').trim();
+    const subFromSpecs = specParts.find((s) => !/^(Kod:|Para Birimi:|KDV)/i.test(s)) || '';
+
     return {
-      id: String(raw.id || raw.kod || ''),
-      kod: String(raw.kod || raw.code || ''),
-      urun_adi: String(raw.urun_adi || raw.name || '').trim(),
-      kategori: String(raw.kategori || raw.category || '').trim(),
-      ana_kategori: String(raw.ana_kategori || raw.kategori || 'Genel Promosyon').trim(),
-      alt_kategori: String(raw.alt_kategori || '').trim(),
-      fiyat: Number.isFinite(priceNum) ? priceNum : 0,
-      para_birimi: String(raw.para_birimi || 'TL').trim() || 'TL',
-      kdv_orani: Number.isFinite(Number(raw.kdv_orani)) ? Number(raw.kdv_orani) : 20,
-      aciklama: String(raw.aciklama || raw.description || '').trim(),
+      rawProduct: raw,
+      id: String(raw.id || raw.sku || ''),
+      sku: String(raw.sku || raw.kod || ''),
+      kod: String(kodFromSpecs || raw.kod || raw.sku || ''),
+      urun_adi: String(raw.name || raw.urun_adi || '').trim(),
+      kategori: String(raw.category_name || raw.kategori || '').trim(),
+      category_slug: String(raw.category_slug || ''),
+      ana_kategori: String(raw.category_name || raw.ana_kategori || 'Genel Promosyon').trim(),
+      alt_kategori: String(subFromSpecs || raw.alt_kategori || '').trim(),
+      base_price: Number.isFinite(basePrice) ? basePrice : 0,
+      fiyat: Number.isFinite(finalPrice) ? finalPrice : 0,
+      effective_discount_rate: Number.isFinite(discRate) ? discRate : 0,
+      para_birimi: 'TL',
+      kdv_orani: 20,
+      aciklama: String(raw.description || raw.aciklama || '').trim(),
       stok: Number.isFinite(stockNum) ? stockNum : 0,
-      stok_durumu: String(raw.stok_durumu || (stockNum > 0 ? 'Stokta' : 'Tükendi')),
-      gorsel_url: String(raw.gorsel_url || raw.image || '').trim()
+      stok_durumu: stockNum > 0 ? 'Stokta' : 'Stok Sorunuz / Tükendi',
+      gorsel_url: String(raw.image_url || raw.gorsel_url || '').trim(),
     };
   }
 
   setItems(rawItems = []) {
     this.allItems = (Array.isArray(rawItems) ? rawItems : [])
       .map((item) => this.normalizeItem(item))
-      .filter((item) => item.urun_adi && item.stok > 0);
+      .filter((item) => item.urun_adi);
 
     if (this.allItems.length === 0) {
       if (this.toolbar) this.toolbar.style.display = 'none';
@@ -767,6 +797,19 @@ class PromotionCatalogManager {
         nextSlice.map((item) => this.renderCard(item)).join('')
       );
       this.renderedCount += nextSlice.length;
+
+      if (window.NOVA_PAK_API) {
+        this.container.querySelectorAll('[data-promo-detail]:not([data-bound])').forEach((el) => {
+          el.setAttribute('data-bound', '1');
+          el.addEventListener('click', () => {
+            const sku = el.getAttribute('data-promo-detail');
+            const found = this.allItems.find((i) => i.sku === sku || i.id === sku);
+            if (found && found.rawProduct) {
+              window.NOVA_PAK_API.openProductDetailModal(found.rawProduct);
+            }
+          });
+        });
+      }
     }
 
     this.updateLoadMoreUI(total);
@@ -806,14 +849,22 @@ class PromotionCatalogManager {
     const safeMainCat = this.escapeHtml(item.ana_kategori);
     const safeSubCat = item.alt_kategori ? this.escapeHtml(item.alt_kategori) : '';
     const safeDesc = this.escapeHtml(item.aciklama || 'Kurumsal logolu özel baskılı promosyon ürünü.');
-    const safeImg = this.escapeHtml(item.gorsel_url || './assets/images/brand/nova-pak-logo-clean.png');
+    const safeImg = this.escapeHtml(item.gorsel_url || '/assets/images/brand/nova-pak-logo-clean.png');
 
     const formattedPrice =
       item.fiyat > 0
         ? `${this.priceFormatter.format(item.fiyat)} ${this.escapeHtml(item.para_birimi)}`
-        : 'Teklif İste';
-    const kdvNote = item.fiyat > 0 ? `+ %${item.kdv_orani} KDV` : 'Özel Fiyatlandırma';
-    const stockLabel = `${this.escapeHtml(item.stok_durumu)} • ${this.intFormatter.format(item.stok)} Adet`;
+        : 'Teklif Alınız';
+
+    const priceHtml = window.NOVA_PAK_API && item.rawProduct
+      ? window.NOVA_PAK_API.buildPriceHtml(item.rawProduct, { showKdv: true })
+      : `<span class="product-order-val promotion-card__price">${formattedPrice}</span>`;
+
+    const stockLabel =
+      item.stok > 0
+        ? `Stokta • ${this.intFormatter.format(item.stok)} Adet`
+        : 'Stok Sorunuz / Tükendi';
+    const stockBadgeClass = item.stok > 0 ? 'promotion-card__stock-tag' : 'np-stock-badge np-stock-badge--out';
 
     const waText = encodeURIComponent(
       `Merhaba Nova Pak, "${item.urun_adi}" (Kod: ${item.kod || item.id}, Fiyat: ${formattedPrice}) promosyon ürünü hakkında baskı ve sipariş teklifi almak istiyorum.`
@@ -822,18 +873,18 @@ class PromotionCatalogManager {
 
     return `
       <article class="product-card promotion-card overflow-hidden">
-        <div class="product-card__media promotion-card__media overflow-hidden">
+        <div class="product-card__media promotion-card__media np-card-clickable overflow-hidden" data-promo-detail="${this.escapeHtml(item.sku || item.id)}">
           <img
             src="${safeImg}"
             alt="${safeName}"
             class="product-card__img promotion-card__img"
             loading="lazy"
             decoding="async"
-            onerror="this.onerror=null;this.src='./assets/images/brand/nova-pak-logo-clean.png';"
+            onerror="this.onerror=null;this.src='/assets/images/brand/nova-pak-logo-clean.png';"
           />
           <div class="product-card__badges">
             <span class="product-card__sku">${safeCode}</span>
-            <span class="product-card__tag promotion-card__stock-tag">${stockLabel}</span>
+            <span class="product-card__tag ${stockBadgeClass}">${stockLabel}</span>
           </div>
         </div>
 
@@ -843,7 +894,7 @@ class PromotionCatalogManager {
             ${safeSubCat ? `<span class="product-sector-tag">${safeSubCat}</span>` : ''}
           </div>
 
-          <h2 class="product-card__title">${safeName}</h2>
+          <h2 class="product-card__title np-card-clickable" data-promo-detail="${this.escapeHtml(item.sku || item.id)}">${safeName}</h2>
 
           <p class="product-card__desc promotion-card__desc" title="${safeDesc}">
             ${safeDesc}
@@ -851,8 +902,7 @@ class PromotionCatalogManager {
 
           <div class="product-card__footer">
             <div class="product-order-info">
-              <span class="product-order-val promotion-card__price">${formattedPrice}</span>
-              <span class="product-order-label">${kdvNote}</span>
+              ${priceHtml}
             </div>
 
             <a href="${waLink}" target="_blank" rel="noopener" class="product-wa-btn" aria-label="${safeName} için WhatsApp teklifi al">

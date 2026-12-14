@@ -301,51 +301,47 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // 6. ANASAYFA CANLI ÜRÜN VİTRİNİ (NOVA_PAK_CATALOG İLE DİNAMİK RENDER & FİLTRELEME)
-  const filterPills = document.querySelectorAll('.home-filter-pill');
+  // 6. ANASAYFA CANLI ÜRÜN VİTRİNİ (CLOUDFLARE D1 PUBLIC API İLE DİNAMİK RENDER & FİLTRELEME)
+  const homeFilterNav = document.querySelector('.home-filter-nav');
   const homeProductsGrid = document.getElementById('homeProductsGrid');
   const homeCatalogCta = document.getElementById('homeCatalogCta');
 
-  if (homeProductsGrid && window.NOVA_PAK_CATALOG && Array.isArray(window.NOVA_PAK_CATALOG.products)) {
-    const catalog = window.NOVA_PAK_CATALOG;
+  if (homeProductsGrid && window.NOVA_PAK_API) {
+    const api = window.NOVA_PAK_API;
+    let manualCategories = [];
+    let allManualProducts = [];
+    let activeHomeFilter = 'all';
 
-    const getCatObj = (id) => catalog.categories.find((c) => c.id === id);
-    const getSecTitle = (id) => {
-      const s = catalog.sectors.find((sec) => sec.id === id);
-      return s ? s.title : id;
-    };
+    const getCatBySlug = (slug) => manualCategories.find((c) => c.slug === slug);
 
     const buildHomeCard = (item) => {
-      const catObj = getCatObj(item.category);
-      const catName = catObj ? catObj.title : item.category;
-      const subLabel = item.subcategoryTitle ? ` / ${item.subcategoryTitle}` : '';
-      const waText = encodeURIComponent(
-        `Merhaba Nova Pak, "${item.name}" (${catName}${subLabel}, Kod: ${item.id}) hakkında fiyat teklifi almak istiyorum.`
-      );
-      const waLink = `https://wa.me/${catalog.company.whatsapp}?text=${waText}`;
+      const catName = item.category_name || item.category_slug || 'Özel Üretim';
+      const badgeText = item.specs ? item.specs.split('|')[0].trim() : catName;
+      const imgUrl = api.resolveAssetUrl(item.image_url) || '/assets/images/brand/nova-pak-logo-clean.png';
+      const waLink = api.buildWhatsAppQuoteUrl(item);
 
-      const itemSectors = Array.isArray(item.sectors) ? item.sectors : [];
-      const sectorChips = itemSectors
-        .map((secId) => `<span class="product-sector-tag">${getSecTitle(secId)}</span>`)
+      const sectorChips = (item.sectors || [])
+        .map((sec) => `<span class="product-sector-tag">${api.esc(sec.name)}</span>`)
         .join('');
 
       return `
-        <article class="home-product-card overflow-hidden" data-cat="${item.category}">
-          <div class="home-product-card__media overflow-hidden">
-            <span class="home-product-card__sku">${item.id}</span>
-            <span class="home-product-card__cat">${item.badge}</span>
-            <img src="${item.image}" alt="${item.name}" class="home-product-card__img w-full h-full object-cover" loading="lazy" decoding="async" />
+        <article class="home-product-card overflow-hidden" data-cat="${api.esc(item.category_slug || '')}" data-product-id="${item.id}">
+          <div class="home-product-card__media np-card-clickable overflow-hidden" data-open-detail="${item.id}">
+            <span class="home-product-card__sku">${api.esc(item.sku)}</span>
+            <span class="home-product-card__cat">${api.esc(badgeText)}</span>
+            <img src="${api.esc(imgUrl)}" alt="${api.esc(item.name)}" class="home-product-card__img w-full h-full object-cover" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='/assets/images/brand/nova-pak-logo-clean.png';" />
           </div>
           <div class="home-product-card__body">
             <div class="home-product-card__meta">
-              <span class="product-cat-tag">${catName}</span>
+              <span class="product-cat-tag">${api.esc(catName)}</span>
+              ${api.buildStockBadgeHtml(item)}
               ${sectorChips}
             </div>
-            <h3 class="home-product-card__title">${item.name}</h3>
-            <p class="product-card__desc">${item.description}</p>
+            <h3 class="home-product-card__title np-card-clickable" data-open-detail="${item.id}">${api.esc(item.name)}</h3>
+            <p class="product-card__desc">${api.esc(item.description || 'Markanıza özel baskı ve ölçü seçenekleriyle kurumsal üretim.')}</p>
             <div class="home-product-card__foot">
-              <span class="home-product-moq">Özel Baskılı İmalat</span>
-              <a href="${waLink}" target="_blank" rel="noopener" class="home-product-btn">
+              ${api.buildPriceHtml(item)}
+              <a href="${api.esc(waLink)}" target="_blank" rel="noopener" class="home-product-btn">
                 <span>Teklif Al &rarr;</span>
               </a>
             </div>
@@ -356,65 +352,85 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const pickHomeItems = (filterCat) => {
       if (filterCat === 'all') {
-        // Her ana kategoriden dengeli öne çıkan seçki (Karton Bardak en sonda, toplam 15 kart)
-        const quotas = [
-          { cat: 'tela-canta', limit: 4 },
-          { cat: 'ham-bez', limit: 3 },
-          { cat: 'laminasyon', limit: 3 },
-          { cat: 'dikisli-canta', limit: 2 },
-          { cat: 'karton-bardak', limit: 3 }
-        ];
         const picked = [];
-        quotas.forEach(({ cat, limit }) => {
-          const featuredInCat = catalog.products.filter((p) => p.category === cat && p.featured);
-          const fallbackInCat = catalog.products.filter((p) => p.category === cat && !p.featured);
-          picked.push(...featuredInCat.concat(fallbackInCat).slice(0, limit));
+        const perCatLimit = Math.max(2, Math.ceil(15 / Math.max(1, manualCategories.length)));
+        manualCategories.forEach((cat) => {
+          const inCat = allManualProducts.filter((p) => p.category_slug === cat.slug);
+          picked.push(...inCat.slice(0, perCatLimit));
         });
-        return picked;
+        return picked.slice(0, 15);
       }
 
-      const inCat = catalog.products.filter((p) => p.category === filterCat);
-      const featured = inCat.filter((p) => p.featured);
-      const others = inCat.filter((p) => !p.featured);
-      return featured.concat(others).slice(0, 6);
+      return allManualProducts.filter((p) => p.category_slug === filterCat).slice(0, 6);
+    };
+
+    const renderHomeFilterPills = () => {
+      if (!homeFilterNav) return;
+      const pills = [
+        { slug: 'all', name: 'Tüm Ürünler' },
+        ...manualCategories.map((c) => ({ slug: c.slug, name: c.name })),
+      ];
+
+      if (activeHomeFilter !== 'all' && !manualCategories.some((c) => c.slug === activeHomeFilter)) {
+        activeHomeFilter = 'all';
+      }
+
+      homeFilterNav.innerHTML = pills
+        .map(
+          (p) =>
+            `<button type="button" class="home-filter-pill ${p.slug === activeHomeFilter ? 'is-active' : ''}" data-filter="${api.esc(p.slug)}">${api.esc(p.name)}</button>`
+        )
+        .join('');
+
+      homeFilterNav.querySelectorAll('.home-filter-pill').forEach((pill) => {
+        pill.addEventListener('click', () => {
+          activeHomeFilter = pill.getAttribute('data-filter') || 'all';
+          homeFilterNav.querySelectorAll('.home-filter-pill').forEach((el) => el.classList.remove('is-active'));
+          pill.classList.add('is-active');
+          renderHomeShowcase(activeHomeFilter);
+        });
+      });
     };
 
     const renderHomeShowcase = (filterCat = 'all') => {
       const items = pickHomeItems(filterCat);
       homeProductsGrid.innerHTML = items.map(buildHomeCard).join('');
 
+      homeProductsGrid.querySelectorAll('[data-open-detail]').forEach((el) => {
+        el.addEventListener('click', () => {
+          const pid = Number(el.getAttribute('data-open-detail'));
+          const found = allManualProducts.find((x) => x.id === pid);
+          if (found) api.openProductDetailModal(found);
+        });
+      });
+
       if (homeCatalogCta) {
+        const spanEl = homeCatalogCta.querySelector('span');
         if (filterCat === 'all') {
           homeCatalogCta.href = 'kategori.html';
-          homeCatalogCta.querySelector('span').textContent = `${catalog.products.length} Ürünün Tamamını Gör →`;
+          if (spanEl) spanEl.textContent = `${allManualProducts.length} Ürünün Tamamını Gör →`;
         } else {
-          const catObj = getCatObj(filterCat);
-          const totalInCat = catalog.products.filter((p) => p.category === filterCat).length;
-          homeCatalogCta.href = `kategori.html?cat=${filterCat}`;
-          homeCatalogCta.querySelector('span').textContent = `Tüm ${catObj ? catObj.title : ''} Ürünlerini Gör (${totalInCat}) →`;
+          const catObj = getCatBySlug(filterCat);
+          const totalInCat = allManualProducts.filter((p) => p.category_slug === filterCat).length;
+          homeCatalogCta.href = `kategori.html?cat=${encodeURIComponent(filterCat)}`;
+          if (spanEl) spanEl.textContent = `Tüm ${catObj ? catObj.name : ''} Ürünlerini Gör (${totalInCat}) →`;
         }
       }
     };
 
-    let activeHomeFilter = 'all';
-
-    filterPills.forEach((pill) => {
-      pill.addEventListener('click', () => {
-        const targetCat = pill.getAttribute('data-filter') || 'all';
-        activeHomeFilter = targetCat;
-        filterPills.forEach((p) => p.classList.remove('is-active'));
-        pill.classList.add('is-active');
-        renderHomeShowcase(targetCat);
-      });
+    Promise.all([
+      api.fetchCategories(),
+      api.fetchProducts({ source: 'manual', limit: 500 }),
+    ]).then(([cats, prodRes]) => {
+      manualCategories = cats.filter((c) => Number(c.manual_count ?? 0) > 0);
+      allManualProducts = prodRes.products || [];
+      renderHomeFilterPills();
+      renderHomeShowcase(activeHomeFilter);
     });
 
-    const refreshHomeShowcase = () => {
-      renderHomeShowcase(activeHomeFilter);
-    };
-    window.addEventListener('novapak:cms-products-updated', refreshHomeShowcase);
-    window.addEventListener('novapak:cms-settings-updated', refreshHomeShowcase);
-
-    renderHomeShowcase('all');
+    window.addEventListener('novapak:settings-loaded', () => {
+      if (allManualProducts.length > 0) renderHomeShowcase(activeHomeFilter);
+    });
   }
 
   // 7. MOBİL MENÜ ÇEKMECESİ (DRAWER) ETKİLEŞİMİ
@@ -787,63 +803,58 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('resize', updateEdges, { passive: true });
     requestAnimationFrame(updateEdges);
 
-    fetch('./promosyonlar.json', { cache: 'no-cache' })
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
-      })
-      .then((data) => {
-        const rawList = Array.isArray(data) ? data : data.urunler || data.products || [];
-        const items = rawList.filter((item) => {
-          const stock = Number(item.stok ?? item.stock ?? 0);
-          const name = String(item.urun_adi || item.name || '').trim();
-          return name && stock > 0;
-        });
+    const fetchCats = window.NOVA_PAK_API
+      ? window.NOVA_PAK_API.fetchCategories()
+      : fetch('/api/categories', { cache: 'no-cache' })
+          .then((r) => (r.ok ? r.json() : { categories: [] }))
+          .then((d) => d.categories || []);
 
-        if (items.length === 0) {
-          if (!track.children.length) section.style.display = 'none';
+    fetchCats
+      .then((categories) => {
+        const promoCats = (categories || [])
+          .filter((c) => Number(c.xml_count ?? 0) > 0)
+          .sort((a, b) => Number(b.xml_count ?? 0) - Number(a.xml_count ?? 0));
+
+        const totalPromo = promoCats.reduce((acc, c) => acc + Number(c.xml_count ?? 0), 0);
+        if (promoCats.length === 0 || totalPromo === 0) {
+          section.style.display = 'none';
           return;
         }
 
-        const counts = new Map();
-        const firstImages = new Map();
-        items.forEach((item) => {
-          const cat = String(item.ana_kategori || item.kategori || 'Genel Promosyon').trim();
-          const img = String(item.gorsel_url || item.image || '').trim();
-          counts.set(cat, (counts.get(cat) || 0) + 1);
-          if (!firstImages.has(cat) && img) firstImages.set(cat, img);
-        });
+        const fallbackLogo = '/assets/images/brand/nova-pak-logo-clean.png';
+        const cards = [
+          {
+            isAll: true,
+            name: 'Tüm Promosyonlar',
+            slug: 'all',
+            count: totalPromo,
+            img: '/assets/images/categories/tum-promosyonlar.webp',
+          },
+          ...promoCats.map((c) => ({
+            isAll: false,
+            name: c.name,
+            slug: c.slug,
+            count: Number(c.xml_count ?? c.product_count ?? 0),
+            img: (window.NOVA_PAK_API ? window.NOVA_PAK_API.resolveAssetUrl(c.image_url) : c.image_url) || `/assets/images/categories/${c.slug}.webp`,
+          })),
+        ];
 
-        const sortedCats = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]);
-        const tabs = [['all', items.length], ...sortedCats];
-        const anyFallback =
-          items.find((i) => i.gorsel_url || i.image)?.gorsel_url ||
-          './assets/images/brand/nova-pak-logo-clean.png';
-
-        track.innerHTML = tabs
-          .map(([catName, count]) => {
-            const isAll = catName === 'all';
-            const label = isAll ? 'Tüm Promosyonlar' : esc(catName);
-            const href = isAll ? 'promosyon.html' : `promosyon.html?cat=${encodeURIComponent(catName)}`;
-            const fallbackImg = isAll ? anyFallback : firstImages.get(catName) || anyFallback;
-            const slug = slugify(catName);
-            const primaryImg = isAll
-              ? './assets/images/categories/tum-promosyonlar.webp'
-              : slug
-              ? `./assets/images/categories/${slug}.webp`
-              : fallbackImg;
-            const countLabel = `${intFmt.format(count)} Ürün`;
+        track.innerHTML = cards
+          .map((card) => {
+            const label = esc(card.name);
+            const href = card.isAll ? 'promosyon.html' : `promosyon.html?cat=${encodeURIComponent(card.slug)}`;
+            const countLabel = `${intFmt.format(card.count)} Ürün`;
 
             return `
               <a href="${href}" class="promo-cat-card">
                 <div class="promo-cat-card__media">
                   <img
-                    src="${esc(primaryImg)}"
+                    src="${esc(card.img)}"
                     alt="${label}"
                     class="promo-cat-card__img"
                     loading="lazy"
                     decoding="async"
-                    onerror="this.onerror=null;this.src='${esc(fallbackImg)}';"
+                    onerror="this.onerror=null;this.src='${fallbackLogo}';"
                   />
                   <span class="promo-cat-card__count">${countLabel}</span>
                 </div>

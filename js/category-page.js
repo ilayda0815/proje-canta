@@ -1,19 +1,16 @@
 /**
  * NOVA PAK — TEK KULLANIMLI ÇANTA İMALATI
- * Kategori, Alt Kategori & Çoklu Sektörel Filtreleme Motoru (kategori.html)
+ * Cloudflare D1 Public API Kategori & Çoklu Sektörel Filtreleme Motoru (kategori.html)
  *
- * Özellikler:
- * - 5 Ana Kategori (Karton Bardak en sonda): Tela Çanta, Ham Bez, Laminasyon, Dikişli Çanta, Karton Bardak
- * - Dinamik Alt Kategori Filtresi (seçili kategoriye göre açılır)
- * - Hafif Şeffaf (Frosted Glass) Özel Sektör Açılır Menüsü (10 Sektör, Çoklu Sektör Desteği)
- * - Yalnızca etiketler(1).csv verileri ve marka bazlı başlıklar (uydurma teknik/min sipariş bilgisi yok)
+ * - /api/categories üzerinden yalnızca aktif ve içinde aktif ürün bulunan kategorileri gösterir
+ * - /api/sectors üzerinden yalnızca aktif sektörleri listeler
+ * - /api/products üzerinden aktif ürünleri çeker; fiyat/iskonto (final_price) ve stok rozetlerini gösterir
  */
 
-document.addEventListener('DOMContentLoaded', () => {
-  const catalog = window.NOVA_PAK_CATALOG;
-  if (!catalog || !Array.isArray(catalog.products)) return;
+document.addEventListener('DOMContentLoaded', async () => {
+  const api = window.NOVA_PAK_API;
+  if (!api) return;
 
-  // DOM Elemanları
   const breadcrumbCurrent = document.getElementById('breadcrumbCurrent');
   const catHeroTitle = document.getElementById('catHeroTitle');
   const catHeroDesc = document.getElementById('catHeroDesc');
@@ -30,19 +27,29 @@ document.addEventListener('DOMContentLoaded', () => {
   const emptyStateCard = document.getElementById('emptyStateCard');
   const activeFiltersBar = document.getElementById('activeFiltersBar');
 
-  // Yardımcı Lookuplar
-  const getCategoryObj = (catId) => catalog.categories.find((c) => c.id === catId);
-  const getSubcategoryObj = (catId, subId) => {
-    const cat = getCategoryObj(catId);
-    if (!cat || !Array.isArray(cat.subcategories)) return null;
-    return cat.subcategories.find((s) => s.id === subId) || null;
-  };
-  const getSectorTitle = (secId) => {
-    const found = catalog.sectors.find((s) => s.id === secId);
-    return found ? found.title : secId;
+  let categories = [];
+  let sectors = [];
+  let products = [];
+
+  let currentCategory = 'all';
+  let currentSubcategory = 'all';
+  let currentSector = 'all';
+
+  const defaultMeta = {
+    title: 'Tüm Ürün Koleksiyonu',
+    tag: 'NOVA PAK İMALAT KATALOĞU',
+    desc: 'Tela çanta, ham bez, laminasyon, dikişli çanta ve karton bardak modellerimizle tüm sektörlere özel kurumsal baskılı üretim.',
   };
 
-  // URL Parametrelerinden başlangıç durumunu al ve doğrula
+  const getCategoryObj = (slug) => categories.find((c) => c.slug === slug);
+  const getSectorObj = (slug) => sectors.find((s) => s.slug === slug);
+
+  const getProductSublabel = (p) => {
+    const raw = String(p.specs || '').trim();
+    if (!raw) return '';
+    return raw.split('|')[0].trim();
+  };
+
   const getUrlParams = () => {
     const params = new URLSearchParams(window.location.search);
     const rawCat = params.get('cat') || 'all';
@@ -50,91 +57,58 @@ document.addEventListener('DOMContentLoaded', () => {
     const rawSector = params.get('sector') || 'all';
 
     const validCat = rawCat === 'all' || getCategoryObj(rawCat) ? rawCat : 'all';
-    const validSub =
-      validCat !== 'all' && rawSub !== 'all' && getSubcategoryObj(validCat, rawSub)
-        ? rawSub
-        : 'all';
-    const validSector =
-      rawSector === 'all' || catalog.sectors.some((s) => s.id === rawSector)
-        ? rawSector
-        : 'all';
-
-    return { cat: validCat, sub: validSub, sector: validSector };
+    const validSector = rawSector === 'all' || getSectorObj(rawSector) ? rawSector : 'all';
+    return { cat: validCat, sub: rawSub, sector: validSector };
   };
 
-  const initialParams = getUrlParams();
-  let currentCategory = initialParams.cat;
-  let currentSubcategory = initialParams.sub;
-  let currentSector = initialParams.sector;
-
-  const defaultMeta = {
-    title: 'Tüm Ürün Koleksiyonu',
-    tag: 'NOVA PAK İMALAT KATALOĞU',
-    desc: 'Tela çanta, ham bez, laminasyon, dikişli çanta ve karton bardak modellerimizle tüm sektörlere özel kurumsal baskılı üretim.'
-  };
-
-  // URL'i güncelle (Sayfa yenilenmeden)
   const syncUrl = () => {
-    if (window.history && window.history.replaceState) {
-      const url = new URL(window.location);
+    if (!(window.history && window.history.replaceState)) return;
+    const url = new URL(window.location);
+    if (currentCategory && currentCategory !== 'all') url.searchParams.set('cat', currentCategory);
+    else url.searchParams.delete('cat');
 
-      if (currentCategory && currentCategory !== 'all') {
-        url.searchParams.set('cat', currentCategory);
-      } else {
-        url.searchParams.delete('cat');
-      }
+    if (currentSubcategory && currentSubcategory !== 'all') url.searchParams.set('sub', currentSubcategory);
+    else url.searchParams.delete('sub');
 
-      if (currentSubcategory && currentSubcategory !== 'all') {
-        url.searchParams.set('sub', currentSubcategory);
-      } else {
-        url.searchParams.delete('sub');
-      }
+    if (currentSector && currentSector !== 'all') url.searchParams.set('sector', currentSector);
+    else url.searchParams.delete('sector');
 
-      if (currentSector && currentSector !== 'all') {
-        url.searchParams.set('sector', currentSector);
-      } else {
-        url.searchParams.delete('sector');
-      }
-
-      window.history.replaceState({}, '', url);
-    }
+    window.history.replaceState({}, '', url);
   };
 
-  // Başlık ve Hero Alanını Güncelle
   const updateHero = () => {
     const catObj = getCategoryObj(currentCategory);
-    const subObj = getSubcategoryObj(currentCategory, currentSubcategory);
-
-    let title = catObj ? catObj.title : defaultMeta.title;
-    if (subObj) {
-      title = `${catObj.title} — ${subObj.title}`;
+    let title = catObj ? catObj.name : defaultMeta.title;
+    if (currentSubcategory !== 'all') {
+      title = `${title} — ${currentSubcategory}`;
     }
 
-    const sectorLabel = currentSector !== 'all' ? ` • ${getSectorTitle(currentSector)}` : '';
-    const tag = catObj ? catObj.tag || defaultMeta.tag : defaultMeta.tag;
-    const desc = catObj ? catObj.heroDesc || catObj.shortDesc : defaultMeta.desc;
+    const secObj = getSectorObj(currentSector);
+    const sectorLabel = secObj ? ` • ${secObj.name}` : '';
+    const tag = catObj ? `${catObj.name.toLocaleUpperCase('tr-TR')} KOLEKSİYONU` : defaultMeta.tag;
+    const desc = catObj
+      ? `${catObj.name} kategorisindeki markanıza özel baskılı, kaliteli ve doğa dostu üretim seçeneklerimiz.`
+      : defaultMeta.desc;
 
     if (catHeroTitle) catHeroTitle.textContent = `${title}${sectorLabel}`;
     if (catHeroTag) catHeroTag.textContent = tag;
     if (catHeroDesc) catHeroDesc.textContent = desc;
     if (breadcrumbCurrent) breadcrumbCurrent.textContent = title;
-
     document.title = `${title}${sectorLabel} | Nova Pak Çanta & Promosyon`;
   };
 
-  // Mevcut sektör filtresine göre ürün sayısı hesapla
-  const countProducts = (catId, subId = 'all') => {
-    return catalog.products.filter((p) => {
-      if (catId !== 'all' && p.category !== catId) return false;
-      if (subId !== 'all' && p.subcategory !== subId) return false;
-      if (currentSector !== 'all' && !(Array.isArray(p.sectors) && p.sectors.includes(currentSector))) {
-        return false;
-      }
+  const hasSector = (p, secSlug) =>
+    Array.isArray(p.sectors) && p.sectors.some((s) => s.slug === secSlug);
+
+  const countProducts = (catSlug, subLabel = 'all') => {
+    return products.filter((p) => {
+      if (catSlug !== 'all' && p.category_slug !== catSlug) return false;
+      if (subLabel !== 'all' && getProductSublabel(p) !== subLabel) return false;
+      if (currentSector !== 'all' && !hasSector(p, currentSector)) return false;
       return true;
     }).length;
   };
 
-  // Özel Şeffaf Sektör Açılır Menüsünü Aç / Kapat
   const closeSectorDropdown = () => {
     if (!sectorDropdown) return;
     sectorDropdown.classList.remove('is-open');
@@ -148,29 +122,25 @@ document.addEventListener('DOMContentLoaded', () => {
     if (sectorDropdownBtn) sectorDropdownBtn.setAttribute('aria-expanded', String(willOpen));
   };
 
-  // Özel Sektör Dropdown İçeriğini ve Seçili Metnini Güncelle
   const renderSectorDropdown = () => {
     if (!sectorDropdownMenu || !sectorDropdownLabel) return;
-
+    const secObj = getSectorObj(currentSector);
     sectorDropdownLabel.textContent =
-      currentSector === 'all'
+      currentSector === 'all' || !secObj
         ? 'Sektörel Filtre: Tüm Sektörler'
-        : `Sektör: ${getSectorTitle(currentSector)}`;
+        : `Sektör: ${secObj.name}`;
 
     if (sectorDropdownBtn) {
       sectorDropdownBtn.classList.toggle('has-selection', currentSector !== 'all');
     }
 
-    const totalAll = catalog.products.length;
     const options = [
-      { id: 'all', title: 'Tüm Sektörler', count: totalAll },
-      ...catalog.sectors.map((s) => ({
-        id: s.id,
-        title: s.title,
-        count: catalog.products.filter(
-          (p) => Array.isArray(p.sectors) && p.sectors.includes(s.id)
-        ).length
-      }))
+      { slug: 'all', name: 'Tüm Sektörler', count: products.length },
+      ...sectors.map((s) => ({
+        slug: s.slug,
+        name: s.name,
+        count: products.filter((p) => hasSector(p, s.slug)).length,
+      })),
     ];
 
     sectorDropdownMenu.innerHTML = `
@@ -178,17 +148,17 @@ document.addEventListener('DOMContentLoaded', () => {
       <div class="sector-dropdown__list">
         ${options
           .map((opt) => {
-            const isSelected = opt.id === currentSector;
+            const isSelected = opt.slug === currentSector;
             return `
               <button
                 type="button"
                 class="sector-dropdown__option ${isSelected ? 'is-selected' : ''}"
-                data-sector-id="${opt.id}"
+                data-sector-id="${api.esc(opt.slug)}"
                 role="option"
                 aria-selected="${isSelected}"
               >
                 <span class="sector-dropdown__bullet"></span>
-                <span class="sector-dropdown__text">${opt.title}</span>
+                <span class="sector-dropdown__text">${api.esc(opt.name)}</span>
                 <span class="sector-dropdown__count">${opt.count}</span>
               </button>
             `;
@@ -201,12 +171,7 @@ document.addEventListener('DOMContentLoaded', () => {
       btn.addEventListener('click', () => {
         currentSector = btn.getAttribute('data-sector-id') || 'all';
         closeSectorDropdown();
-        renderSectorDropdown();
-        renderCategoryTabs();
-        renderSubcategoryTabs();
-        updateHero();
-        syncUrl();
-        renderProducts();
+        refreshAll();
       });
     });
   };
@@ -216,36 +181,29 @@ document.addEventListener('DOMContentLoaded', () => {
       e.stopPropagation();
       toggleSectorDropdown();
     });
-
     document.addEventListener('click', (e) => {
-      if (!sectorDropdown.contains(e.target)) {
-        closeSectorDropdown();
-      }
+      if (!sectorDropdown.contains(e.target)) closeSectorDropdown();
     });
-
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        closeSectorDropdown();
-      }
+      if (e.key === 'Escape') closeSectorDropdown();
     });
   }
 
-  // Ana Kategori Sekmelerini Render Et
   const renderCategoryTabs = () => {
     if (!catTabsBar) return;
 
-    const allTabs = [
-      { id: 'all', title: 'Tüm Kategoriler' },
-      ...catalog.categories
+    const tabs = [
+      { slug: 'all', name: 'Tüm Kategoriler' },
+      ...categories.map((c) => ({ slug: c.slug, name: c.name })),
     ];
 
-    catTabsBar.innerHTML = allTabs
+    catTabsBar.innerHTML = tabs
       .map((tab) => {
-        const isActive = tab.id === currentCategory ? 'is-active' : '';
-        const count = countProducts(tab.id);
+        const isActive = tab.slug === currentCategory ? 'is-active' : '';
+        const count = countProducts(tab.slug);
         return `
-          <button type="button" class="cat-tab-pill ${isActive}" data-cat-id="${tab.id}" role="tab" aria-selected="${tab.id === currentCategory}">
-            <span>${tab.title}</span>
+          <button type="button" class="cat-tab-pill ${isActive}" data-cat-id="${api.esc(tab.slug)}" role="tab" aria-selected="${tab.slug === currentCategory}">
+            <span>${api.esc(tab.name)}</span>
             <span class="cat-tab-count">${count}</span>
           </button>
         `;
@@ -254,101 +212,110 @@ document.addEventListener('DOMContentLoaded', () => {
 
     catTabsBar.querySelectorAll('.cat-tab-pill').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const nextCat = btn.getAttribute('data-cat-id');
+        const nextCat = btn.getAttribute('data-cat-id') || 'all';
         if (nextCat !== currentCategory) {
           currentCategory = nextCat;
           currentSubcategory = 'all';
         }
-        renderCategoryTabs();
-        renderSubcategoryTabs();
-        updateHero();
-        syncUrl();
-        renderProducts();
+        refreshAll();
       });
     });
   };
 
-  // Alt Kategori Sekmelerini Render Et (Seçili ana kategoride alt kategori varsa görünür)
   const renderSubcategoryTabs = () => {
     if (!subcatTabsBar) return;
-
-    const catObj = getCategoryObj(currentCategory);
-    if (!catObj || !Array.isArray(catObj.subcategories) || catObj.subcategories.length === 0) {
+    if (currentCategory === 'all') {
       subcatTabsBar.style.display = 'none';
       subcatTabsBar.innerHTML = '';
       return;
     }
 
-    const totalInCat = countProducts(currentCategory, 'all');
-    const subTabs = [
-      { id: 'all', title: 'Tümü', count: totalInCat },
-      ...catObj.subcategories.map((sub) => ({
-        id: sub.id,
-        title: sub.title,
-        count: countProducts(currentCategory, sub.id)
-      }))
-    ];
+    const subMap = new Map();
+    products.forEach((p) => {
+      if (p.category_slug !== currentCategory) return;
+      if (currentSector !== 'all' && !hasSector(p, currentSector)) return;
+      const lbl = getProductSublabel(p);
+      if (lbl && lbl !== p.category_name) {
+        subMap.set(lbl, (subMap.get(lbl) || 0) + 1);
+      }
+    });
 
+    const subs = Array.from(subMap.entries());
+    if (subs.length <= 1) {
+      subcatTabsBar.style.display = 'none';
+      subcatTabsBar.innerHTML = '';
+      currentSubcategory = 'all';
+      return;
+    }
+
+    if (currentSubcategory !== 'all' && !subMap.has(currentSubcategory)) {
+      currentSubcategory = 'all';
+    }
+
+    const totalInCat = countProducts(currentCategory, 'all');
     subcatTabsBar.style.display = 'flex';
     subcatTabsBar.innerHTML = `
-      <span class="subcat-tabs-label">Alt Kategoriler:</span>
-      ${subTabs
-        .map((sub) => {
-          const isActive = sub.id === currentSubcategory ? 'is-active' : '';
-          return `
-            <button type="button" class="subcat-tab-pill ${isActive}" data-sub-id="${sub.id}" aria-pressed="${sub.id === currentSubcategory}">
-              <span>${sub.title}</span>
-              <span class="subcat-tab-count">${sub.count}</span>
+      <span class="subcat-tabs-label">Özellik / Model:</span>
+      <button type="button" class="subcat-tab-pill ${currentSubcategory === 'all' ? 'is-active' : ''}" data-sub-id="all">
+        <span>Tümü</span>
+        <span class="subcat-tab-count">${totalInCat}</span>
+      </button>
+      ${subs
+        .map(
+          ([lbl, cnt]) => `
+            <button type="button" class="subcat-tab-pill ${lbl === currentSubcategory ? 'is-active' : ''}" data-sub-id="${api.esc(lbl)}">
+              <span>${api.esc(lbl)}</span>
+              <span class="subcat-tab-count">${cnt}</span>
             </button>
-          `;
-        })
+          `
+        )
         .join('')}
     `;
 
     subcatTabsBar.querySelectorAll('.subcat-tab-pill').forEach((btn) => {
       btn.addEventListener('click', () => {
-        currentSubcategory = btn.getAttribute('data-sub-id');
-        renderSubcategoryTabs();
-        updateHero();
-        syncUrl();
-        renderProducts();
+        currentSubcategory = btn.getAttribute('data-sub-id') || 'all';
+        refreshAll();
       });
     });
   };
 
-  // Aktif Filtre Rozetlerini Render Et
+  const resetAllFilters = () => {
+    currentCategory = 'all';
+    currentSubcategory = 'all';
+    currentSector = 'all';
+    if (searchInput) searchInput.value = '';
+    refreshAll();
+  };
+
   const renderActiveFilterBadges = () => {
     if (!activeFiltersBar) return;
-
     const badges = [];
 
     if (currentCategory !== 'all') {
       const catObj = getCategoryObj(currentCategory);
-      const catName = catObj ? catObj.title : currentCategory;
       badges.push(`
         <span class="active-filter-badge">
-          Kategori: <strong>${catName}</strong>
+          Kategori: <strong>${api.esc(catObj ? catObj.name : currentCategory)}</strong>
           <button type="button" data-clear="cat" aria-label="Kategori filtresini kaldır">&times;</button>
         </span>
       `);
     }
 
     if (currentSubcategory !== 'all') {
-      const subObj = getSubcategoryObj(currentCategory, currentSubcategory);
-      const subName = subObj ? subObj.title : currentSubcategory;
       badges.push(`
         <span class="active-filter-badge">
-          Alt Kategori: <strong>${subName}</strong>
-          <button type="button" data-clear="sub" aria-label="Alt kategori filtresini kaldır">&times;</button>
+          Model: <strong>${api.esc(currentSubcategory)}</strong>
+          <button type="button" data-clear="sub" aria-label="Model filtresini kaldır">&times;</button>
         </span>
       `);
     }
 
     if (currentSector !== 'all') {
-      const secName = getSectorTitle(currentSector);
+      const secObj = getSectorObj(currentSector);
       badges.push(`
         <span class="active-filter-badge">
-          Sektör: <strong>${secName}</strong>
+          Sektör: <strong>${api.esc(secObj ? secObj.name : currentSector)}</strong>
           <button type="button" data-clear="sector" aria-label="Sektör filtresini kaldır">&times;</button>
         </span>
       `);
@@ -358,7 +325,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (query) {
       badges.push(`
         <span class="active-filter-badge">
-          Arama: <strong>"${query}"</strong>
+          Arama: <strong>"${api.esc(query)}"</strong>
           <button type="button" data-clear="search" aria-label="Arama filtresini kaldır">&times;</button>
         </span>
       `);
@@ -379,40 +346,119 @@ document.addEventListener('DOMContentLoaded', () => {
             currentCategory = 'all';
             currentSubcategory = 'all';
           }
-          if (type === 'sub') {
-            currentSubcategory = 'all';
-          }
-          if (type === 'sector') {
-            currentSector = 'all';
-          }
-          if (type === 'search') {
-            if (searchInput) searchInput.value = '';
-          }
-          renderSectorDropdown();
-          renderCategoryTabs();
-          renderSubcategoryTabs();
-          updateHero();
-          syncUrl();
-          renderProducts();
+          if (type === 'sub') currentSubcategory = 'all';
+          if (type === 'sector') currentSector = 'all';
+          if (type === 'search' && searchInput) searchInput.value = '';
+          refreshAll();
         });
       });
 
       const clearAllBtn = document.getElementById('clearAllFiltersBtn');
-      if (clearAllBtn) {
-        clearAllBtn.addEventListener('click', resetAllFilters);
-      }
+      if (clearAllBtn) clearAllBtn.addEventListener('click', resetAllFilters);
     } else {
       activeFiltersBar.style.display = 'none';
       activeFiltersBar.innerHTML = '';
     }
   };
 
-  // Tüm Filtreleri Sıfırla
-  const resetAllFilters = () => {
-    currentCategory = 'all';
-    currentSubcategory = 'all';
-    currentSector = 'all';
-    if (searchInput) searchInput.value = '';
+  const createProductCard = (item) => {
+    const catName = item.category_name || item.category_slug || 'Özel Üretim';
+    const subLabel = getProductSublabel(item) || catName;
+    const imgUrl = api.resolveAssetUrl(item.image_url) || '/assets/images/brand/nova-pak-logo-clean.png';
+    const waLink = api.buildWhatsAppQuoteUrl(item);
+
+    const sectorsHTML = (item.sectors || [])
+      .map((s) => `<span class="product-sector-tag">${api.esc(s.name)}</span>`)
+      .join('');
+
+    return `
+      <article class="product-card overflow-hidden" data-category="${api.esc(item.category_slug || '')}" data-product-id="${item.id}">
+        <div class="product-card__media np-card-clickable overflow-hidden" data-open-detail="${item.id}">
+          <img src="${api.esc(imgUrl)}" alt="${api.esc(item.name)}" class="product-card__img w-full h-full object-cover" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='/assets/images/brand/nova-pak-logo-clean.png';" />
+          <div class="product-card__badges">
+            <span class="product-card__sku">${api.esc(item.sku)}</span>
+            <span class="product-card__tag">${api.esc(subLabel)}</span>
+          </div>
+        </div>
+
+        <div class="product-card__body">
+          <div class="product-card__meta">
+            <span class="product-cat-tag">${api.esc(catName)}</span>
+            ${api.buildStockBadgeHtml(item)}
+            ${sectorsHTML}
+          </div>
+
+          <h2 class="product-card__title np-card-clickable" data-open-detail="${item.id}">${api.esc(item.name)}</h2>
+
+          <p class="product-card__desc">${api.esc(item.description || 'Markanıza özel baskı ve ölçü seçenekleriyle kurumsal üretim.')}</p>
+
+          <div class="product-card__footer">
+            <div class="product-order-info">
+              ${api.buildPriceHtml(item)}
+            </div>
+
+            <a href="${api.esc(waLink)}" target="_blank" rel="noopener" class="product-wa-btn" aria-label="${api.esc(item.name)} için WhatsApp teklifi al">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+              </svg>
+              <span>Teklif Al</span>
+            </a>
+          </div>
+        </div>
+      </article>
+    `;
+  };
+
+  const renderProducts = () => {
+    if (!productsGrid) return;
+    const query = (searchInput ? searchInput.value : '').trim().toLocaleLowerCase('tr-TR');
+
+    let list = [...products];
+    if (currentCategory !== 'all') {
+      list = list.filter((p) => p.category_slug === currentCategory);
+    }
+    if (currentSubcategory !== 'all') {
+      list = list.filter((p) => getProductSublabel(p) === currentSubcategory);
+    }
+    if (currentSector !== 'all') {
+      list = list.filter((p) => hasSector(p, currentSector));
+    }
+    if (query) {
+      list = list.filter((p) => {
+        const hay = `${p.name} ${p.sku} ${p.description} ${p.specs} ${p.category_name} ${(p.sectors || []).map((s) => s.name).join(' ')}`.toLocaleLowerCase('tr-TR');
+        return hay.includes(query);
+      });
+    }
+
+    if (catalogCount) {
+      catalogCount.textContent = `Toplam ${list.length} ürün listeleniyor`;
+    }
+
+    renderActiveFilterBadges();
+
+    if (list.length === 0) {
+      productsGrid.style.display = 'none';
+      if (emptyStateCard) {
+        emptyStateCard.style.display = 'flex';
+        const resetBtn = emptyStateCard.querySelector('#emptyStateResetBtn');
+        if (resetBtn) resetBtn.onclick = resetAllFilters;
+      }
+    } else {
+      productsGrid.style.display = 'grid';
+      if (emptyStateCard) emptyStateCard.style.display = 'none';
+      productsGrid.innerHTML = list.map(createProductCard).join('');
+
+      productsGrid.querySelectorAll('[data-open-detail]').forEach((el) => {
+        el.addEventListener('click', () => {
+          const pid = Number(el.getAttribute('data-open-detail'));
+          const found = products.find((x) => x.id === pid);
+          if (found) api.openProductDetailModal(found);
+        });
+      });
+    }
+  };
+
+  const refreshAll = () => {
     renderSectorDropdown();
     renderCategoryTabs();
     renderSubcategoryTabs();
@@ -421,154 +467,31 @@ document.addEventListener('DOMContentLoaded', () => {
     renderProducts();
   };
 
-  // Ürün Kartı HTML'i (Yalnızca CSV etiketleri, marka başlığı ve genel açıklama)
-  const createProductCard = (item) => {
-    const catObj = getCategoryObj(item.category);
-    const catName = catObj ? catObj.title : item.category;
-    const subLabel = item.subcategoryTitle ? ` / ${item.subcategoryTitle}` : '';
-
-    const waText = encodeURIComponent(
-      `Merhaba Nova Pak, "${item.name}" (${catName}${subLabel}, Kod: ${item.id}) hakkında fiyat teklifi almak istiyorum.`
-    );
-    const waLink = `https://wa.me/${catalog.company.whatsapp}?text=${waText}`;
-
-    const itemSectors = Array.isArray(item.sectors) ? item.sectors : [];
-    const sectorsHTML = itemSectors
-      .map((secId) => `<span class="product-sector-tag">${getSectorTitle(secId)}</span>`)
-      .join('');
-
-    return `
-      <article class="product-card overflow-hidden" data-category="${item.category}" data-subcategory="${item.subcategory || ''}">
-        <div class="product-card__media overflow-hidden">
-          <img src="${item.image}" alt="${item.name}" class="product-card__img w-full h-full object-cover" loading="lazy" decoding="async" />
-          <div class="product-card__badges">
-            <span class="product-card__sku">${item.id}</span>
-            <span class="product-card__tag">${item.badge}</span>
-          </div>
-        </div>
-
-        <div class="product-card__body">
-          <div class="product-card__meta">
-            <span class="product-cat-tag">${catName}</span>
-            ${sectorsHTML}
-          </div>
-
-          <h2 class="product-card__title">${item.name}</h2>
-
-          <p class="product-card__desc">${item.description}</p>
-
-          <div class="product-card__footer">
-            <div class="product-order-info">
-              <span class="product-order-label">Kurumsal Üretim</span>
-              <span class="product-order-val">Özel Logo Baskı</span>
-            </div>
-
-            <a href="${waLink}" target="_blank" rel="noopener" class="product-wa-btn" aria-label="${item.name} için WhatsApp teklifi al">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
-              </svg>
-              <span>Fiyat Teklifi Al</span>
-            </a>
-          </div>
-        </div>
-      </article>
-    `;
-  };
-
-  // Ürünleri Filtrele ve Ekrana Çiz
-  const renderProducts = () => {
-    if (!productsGrid) return;
-
-    const query = (searchInput ? searchInput.value : '').trim().toLocaleLowerCase('tr-TR');
-
-    let list = [...catalog.products];
-
-    // 1. Ana Kategori Filtresi
-    if (currentCategory && currentCategory !== 'all') {
-      list = list.filter((p) => p.category === currentCategory);
-    }
-
-    // 2. Alt Kategori Filtresi
-    if (currentSubcategory && currentSubcategory !== 'all') {
-      list = list.filter((p) => p.subcategory === currentSubcategory);
-    }
-
-    // 3. Çoklu Sektör Filtresi
-    if (currentSector && currentSector !== 'all') {
-      list = list.filter((p) => Array.isArray(p.sectors) && p.sectors.includes(currentSector));
-    }
-
-    // 4. Canlı Arama Filtresi
-    if (query) {
-      list = list.filter((p) => {
-        const catObj = getCategoryObj(p.category);
-        const catTitle = catObj ? catObj.title.toLocaleLowerCase('tr-TR') : '';
-        const subTitle = (p.subcategoryTitle || '').toLocaleLowerCase('tr-TR');
-        const inName = p.name.toLocaleLowerCase('tr-TR').includes(query);
-        const inId = p.id.toLocaleLowerCase('tr-TR').includes(query);
-        const inDesc = (p.description || '').toLocaleLowerCase('tr-TR').includes(query);
-        const inSectors = (p.sectors || []).some((secId) =>
-          getSectorTitle(secId).toLocaleLowerCase('tr-TR').includes(query)
-        );
-        return (
-          inName ||
-          inId ||
-          inDesc ||
-          inSectors ||
-          catTitle.includes(query) ||
-          subTitle.includes(query)
-        );
-      });
-    }
-
-    // Sayaç Metni
-    if (catalogCount) {
-      catalogCount.textContent = `Toplam ${list.length} ürün listeleniyor`;
-    }
-
-    renderActiveFilterBadges();
-
-    // BOŞ DURUM (EMPTY STATE) KONTROLÜ
-    if (list.length === 0) {
-      productsGrid.style.display = 'none';
-      if (emptyStateCard) {
-        emptyStateCard.style.display = 'flex';
-        const resetBtn = emptyStateCard.querySelector('#emptyStateResetBtn');
-        if (resetBtn) {
-          resetBtn.onclick = resetAllFilters;
-        }
-      }
-    } else {
-      productsGrid.style.display = 'grid';
-      if (emptyStateCard) {
-        emptyStateCard.style.display = 'none';
-      }
-      productsGrid.innerHTML = list.map((item) => createProductCard(item)).join('');
-    }
-  };
-
-  // Canlı Arama Dinleyicisi (Debounce ile)
   if (searchInput) {
     let timeoutId;
     searchInput.addEventListener('input', () => {
       clearTimeout(timeoutId);
-      timeoutId = setTimeout(() => {
-        renderProducts();
-      }, 200);
+      timeoutId = setTimeout(renderProducts, 200);
     });
   }
 
-  // İlk Başlatma
-  const refreshCatalogView = () => {
-    renderSectorDropdown();
-    renderCategoryTabs();
-    renderSubcategoryTabs();
-    updateHero();
-    renderProducts();
-  };
+  // D1 Public API'den canlı verileri yükle
+  const [allCats, allSectors, prodRes] = await Promise.all([
+    api.fetchCategories(),
+    api.fetchSectors(),
+    api.fetchProducts({ source: 'manual', limit: 500 }),
+  ]);
 
-  window.addEventListener('novapak:cms-products-updated', refreshCatalogView);
-  window.addEventListener('novapak:cms-settings-updated', refreshCatalogView);
+  categories = allCats.filter((c) => Number(c.manual_count ?? 0) > 0);
+  sectors = allSectors;
+  products = prodRes.products || [];
 
-  refreshCatalogView();
+  const initial = getUrlParams();
+  currentCategory = initial.cat;
+  currentSubcategory = initial.sub;
+  currentSector = initial.sector;
+
+  refreshAll();
+
+  window.addEventListener('novapak:settings-loaded', renderProducts);
 });

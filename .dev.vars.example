@@ -1,0 +1,9 @@
+# Yerel `wrangler dev` geliştirme ortamı değişkenleri
+# 1) Bu dosyayı kopyalayın: cp .dev.vars.example .dev.vars
+# 2) Parola hash'i üretin:  npm run auth:hash-password -- "GucluParolaniz123!"
+# 3) Üretimde gizli değerleri `wrangler secret put <KEY>` ile kaydedin.
+
+XML_FEED_URL="https://example.com/feed.xml"
+ADMIN_USERNAME="admin"
+ADMIN_PASSWORD_HASH="pbkdf2$100000$REPLACE_SALT_HEX$REPLACE_HASH_HEX"
+JWT_SECRET="replace-with-at-least-32-char-random-secret"

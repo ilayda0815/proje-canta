@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Yönetim Paneli | Nova Pak Çanta &amp; Promosyon</title>
+  <link rel="icon" type="image/png" href="/assets/images/brand/nova-pak-logo-clean.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/admin/css/admin.css" />
+</head>
+<body>
+
+  <!-- Toast Bildirim Alanı (Sağ Üst) -->
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Başlangıç Yüklenme Ekranı -->
+  <div id="bootScreen" class="boot-screen">
+    <div class="boot-spinner" aria-hidden="true"></div>
+    <p>Oturum kontrol ediliyor...</p>
+  </div>
+
+  <!-- =========================================================================
+       GİRİŞ EKRANI (OTURUM YOKSA)
+       ========================================================================= -->
+  <main id="loginView" class="login-view is-hidden">
+    <div class="login-card">
+      <div class="login-card__brand">
+        <img src="/assets/images/brand/nova-pak-logo-clean.png" alt="Nova Pak" class="login-card__logo" />
+        <span class="login-card__badge">Yönetim Paneli</span>
+      </div>
+
+      <h1 class="login-card__title">Yönetici Girişi</h1>
+      <p class="login-card__desc">Ürün, kategori, referans ve XML senkronizasyonunu yönetmek için giriş yapın.</p>
+
+      <div id="loginError" class="alert alert--error is-hidden" role="alert"></div>
+
+      <form id="loginForm" class="form-stack" autocomplete="on">
+        <div class="field">
+          <label for="loginUsername" class="field__label">Kullanıcı Adı</label>
+          <input
+            id="loginUsername"
+            name="username"
+            type="text"
+            class="input"
+            placeholder="admin"
+            autocomplete="username"
+            required
+          />
+        </div>
+
+        <div class="field">
+          <label for="loginPassword" class="field__label">Parola</label>
+          <div class="input-password-wrap">
+            <input
+              id="loginPassword"
+              name="password"
+              type="password"
+              class="input"
+              placeholder="••••••••"
+              autocomplete="current-password"
+              required
+            />
+            <button type="button" id="togglePasswordBtn" class="input-icon-btn" aria-label="Parolayı göster/gizle">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" id="loginSubmitBtn" class="btn btn--primary btn--full">
+          <span class="btn__text">Giriş Yap</span>
+        </button>
+      </form>
+
+      <div class="login-card__footer">
+        <a href="/index.html" class="link-muted">&larr; Web Sitesine Dön</a>
+      </div>
+    </div>
+  </main>
+
+  <!-- =========================================================================
+       YÖNETİM PANELİ ANA ÇATISI (OTURUM AÇIKSA)
+       ========================================================================= -->
+  <div id="adminShell" class="admin-shell is-hidden">
+
+    <!-- Mobil Kenar Çubuğu Arka Plan Örtüsü -->
+    <div id="sidebarOverlay" class="sidebar-overlay" aria-hidden="true"></div>
+
+    <!-- SOL MENÜ (SIDEBAR) -->
+    <aside id="adminSidebar" class="sidebar" aria-label="Yönetim Menüsü">
+      <div class="sidebar__header">
+        <a href="#dashboard" class="sidebar__brand" data-tab-link="dashboard">
+          <img src="/assets/images/brand/nova-pak-logo-light.png" alt="Nova Pak" class="sidebar__logo" />
+          <span class="sidebar__subtitle">Yönetim Paneli</span>
+        </a>
+        <button type="button" id="sidebarCloseBtn" class="sidebar__close" aria-label="Menüyü Kapat">&times;</button>
+      </div>
+
+      <nav class="sidebar__nav">
+        <button type="button" class="nav-btn is-active" data-tab="dashboard">
+          <svg class="nav-btn__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Özet &amp; XML Servisi</span>
+        </button>
+
+        <button type="button" class="nav-btn" data-tab="products">
+          <svg class="nav-btn__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          <span>Ürün Yönetimi</span>
+        </button>
+
+        <button type="button" class="nav-btn" data-tab="categories">
+          <svg class="nav-btn__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          <span>Kategori Yönetimi</span>
+        </button>
+
+        <button type="button" class="nav-btn" data-tab="sectors">
+          <svg class="nav-btn__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9v.01"/><path d="M9 12v.01"/><path d="M9 15v.01"/><path d="M9 18v.01"/></svg>
+          <span>Sektör Yönetimi</span>
+        </button>
+
+        <button type="button" class="nav-btn" data-tab="references">
+          <svg class="nav-btn__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <span>Referanslar</span>
+        </button>
+
+        <button type="button" class="nav-btn" data-tab="settings">
+          <svg class="nav-btn__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Site Ayarları</span>
+        </button>
+      </nav>
+
+      <div class="sidebar__footer">
+        <div class="sidebar__user">
+          <div class="sidebar__avatar" id="adminAvatarLetter">A</div>
+          <div class="sidebar__user-info">
+            <strong id="adminUsernameLabel">admin</strong>
+            <span>Yönetici</span>
+          </div>
+        </div>
+        <a href="/index.html" target="_blank" rel="noopener" class="sidebar__site-link">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          <span>Web Sitesini Aç</span>
+        </a>
+        <button type="button" id="logoutBtn" class="btn btn--logout">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span class="btn__text">Çıkış Yap</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ANA İÇERİK ALANI -->
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="topbar__left">
+          <button type="button" id="sidebarOpenBtn" class="icon-btn topbar__menu-btn" aria-label="Menüyü Aç">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div>
+            <h1 id="pageTitle" class="topbar__title">Özet &amp; XML Servisi</h1>
+            <p id="pageSubtitle" class="topbar__subtitle">Sistem durumu, katalog sayıları ve XML senkronizasyon kayıtları</p>
+          </div>
+        </div>
+        <div class="topbar__right" id="topbarActions"></div>
+      </header>
+
+      <main class="content">
+
+        <!-- ===================================================================
+             1. SEKME: ÖZET & XML SERVİSİ
+             =================================================================== -->
+        <section id="tab-dashboard" class="tab-panel">
+          <div class="kpi-grid" id="dashboardKpis">
+            <div class="kpi-card">
+              <div class="kpi-card__label">Toplam Ürün</div>
+              <div class="kpi-card__value" id="kpiTotalProducts">—</div>
+              <div class="kpi-card__meta" id="kpiProductsSplit">Manuel: — &bull; XML: —</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-card__label">Aktif / Pasif Ürün</div>
+              <div class="kpi-card__value" id="kpiActiveProducts">—</div>
+              <div class="kpi-card__meta" id="kpiPassiveProducts">Pasif: — &bull; Stoksuz: —</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-card__label">Kategoriler</div>
+              <div class="kpi-card__value" id="kpiTotalCategories">—</div>
+              <div class="kpi-card__meta" id="kpiActiveCategories">Aktif: — &bull; Sektör: —</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-card__label">Kurumsal Referanslar</div>
+              <div class="kpi-card__value" id="kpiTotalReferences">—</div>
+              <div class="kpi-card__meta" id="kpiActiveReferences">Aktif: —</div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel__header">
+              <div>
+                <h2 class="panel__title">XML Promosyon Senkronizasyonu</h2>
+                <p class="panel__desc">
+                  Cron Trigger günde 2 kez (06:00 ve 18:00 UTC) otomatik çalışır. Yalnızca XML kaynaklı ürünlerin fiyat ve stoklarını günceller; manuel ürünleri, özel iskontoları ve pasife alınan ürünleri korumaya devam eder.
+                </p>
+              </div>
+              <div class="panel__actions">
+                <button type="button" id="refreshLogsBtn" class="btn btn--secondary">
+                  <span class="btn__text">Kayıtları Yenile</span>
+                </button>
+                <button type="button" id="syncXmlNowBtn" class="btn btn--primary">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                  <span class="btn__text">XML Şimdi Güncelle</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Tarih / Saat</th>
+                    <th>Durum</th>
+                    <th class="num">Eklenen</th>
+                    <th class="num">Güncellenen</th>
+                    <th class="num">Stoksuz Kalan</th>
+                    <th>Hata / Detay</th>
+                  </tr>
+                </thead>
+                <tbody id="syncLogsTbody">
+                  <tr><td colspan="6" class="table-empty">Kayıtlar yükleniyor...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================================
+             2. SEKME: ÜRÜN YÖNETİMİ
+             =================================================================== -->
+        <section id="tab-products" class="tab-panel is-hidden">
+          <!-- Filtre Çubuğu -->
+          <div class="panel panel--compact">
+            <div class="filters-grid">
+              <div class="field field--search">
+                <input
+                  type="search"
+                  id="prodSearchInput"
+                  class="input"
+                  placeholder="Ürün adı, SKU veya özellik ara..."
+                  aria-label="Ürün Ara"
+                />
+              </div>
+              <select id="prodCategoryFilter" class="select" aria-label="Kategori Filtresi">
+                <option value="all">Tüm Kategoriler</option>
+              </select>
+              <select id="prodSectorFilter" class="select" aria-label="Sektör Filtresi">
+                <option value="all">Tüm Sektörler</option>
+              </select>
+              <select id="prodSourceFilter" class="select" aria-label="Kaynak Filtresi">
+                <option value="">Tüm Kaynaklar</option>
+                <option value="manual">Manuel (Çanta/Bardak)</option>
+                <option value="xml">XML (Promosyon)</option>
+              </select>
+              <select id="prodStatusFilter" class="select" aria-label="Durum Filtresi">
+                <option value="">Tüm Durumlar</option>
+                <option value="1">Aktif</option>
+                <option value="0">Pasif</option>
+              </select>
+              <button type="button" id="prodResetFiltersBtn" class="btn btn--ghost">Sıfırla</button>
+            </div>
+          </div>
+
+          <!-- Toplu İşlem Çubuğu -->
+          <div class="bulk-bar" id="bulkBar">
+            <div class="bulk-bar__target">
+              <span class="bulk-bar__label">Toplu İşlem:</span>
+              <select id="bulkTargetMode" class="select select--sm" aria-label="Toplu İşlem Hedefi">
+                <option value="selected">Seçili Ürünler (0)</option>
+                <option value="category">Kategori Bazlı</option>
+              </select>
+              <select id="bulkCategorySelect" class="select select--sm is-hidden" aria-label="Toplu İşlem Kategorisi">
+                <option value="">Kategori seçin...</option>
+              </select>
+            </div>
+
+            <div class="bulk-bar__actions">
+              <div class="bulk-discount-group">
+                <input
+                  type="number"
+                  id="bulkDiscountInput"
+                  class="input input--sm"
+                  min="0"
+                  max="100"
+                  step="0.5"
+                  placeholder="İskonto %"
+                  aria-label="Toplu İskonto Yüzdesi"
+                />
+                <button type="button" id="bulkApplyDiscountBtn" class="btn btn--secondary btn--sm">
+                  <span class="btn__text">İskonto Uygula</span>
+                </button>
+                <button type="button" id="bulkClearDiscountBtn" class="btn btn--ghost btn--sm" title="Seçili ürünlerde özel iskontoyu temizleyip kategori iskontosuna döndürür">
+                  <span class="btn__text">Varsayılana Dön</span>
+                </button>
+              </div>
+              <div class="bulk-status-group">
+                <button type="button" id="bulkActivateBtn" class="btn btn--success-soft btn--sm">
+                  <span class="btn__text">Aktif Yap</span>
+                </button>
+                <button type="button" id="bulkDeactivateBtn" class="btn btn--danger-soft btn--sm">
+                  <span class="btn__text">Pasif Yap</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Ürün Tablosu -->
+          <div class="panel">
+            <div class="panel__header panel__header--slim">
+              <div class="panel__meta" id="productsSummaryText">Ürünler yükleniyor...</div>
+              <div class="panel__actions">
+                <label class="inline-label">
+                  <span>Sayfa boyutu:</span>
+                  <select id="prodLimitSelect" class="select select--sm">
+                    <option value="25">25</option>
+                    <option value="50" selected>50</option>
+                    <option value="100">100</option>
+                  </select>
+                </label>
+                <button type="button" id="newProductBtn" class="btn btn--primary">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  <span class="btn__text">Yeni Ürün Ekle</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th class="col-check"><input type="checkbox" id="prodSelectAll" aria-label="Tümünü Seç" /></th>
+                    <th class="col-thumb">Görsel</th>
+                    <th>SKU / Kaynak</th>
+                    <th>Ürün Adı</th>
+                    <th>Kategori</th>
+                    <th class="num">Liste Fiyatı</th>
+                    <th class="num">İskonto (%)</th>
+                    <th class="num">Net Fiyat</th>
+                    <th class="num">Stok</th>
+                    <th>Aktif</th>
+                    <th class="col-actions">İşlem</th>
+                  </tr>
+                </thead>
+                <tbody id="productsTbody">
+                  <tr><td colspan="11" class="table-empty">Ürünler yükleniyor...</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="pagination-bar" id="productsPagination"></div>
+          </div>
+        </section>
+
+        <!-- ===================================================================
+             3. SEKME: KATEGORİ YÖNETİMİ
+             =================================================================== -->
+        <section id="tab-categories" class="tab-panel is-hidden">
+          <div class="panel">
+            <div class="panel__header">
+              <div>
+                <h2 class="panel__title">Kategoriler</h2>
+                <p class="panel__desc">Kategori bazlı iskonto oranları, özel iskontosu olmayan tüm ürünlere otomatik uygulanır.</p>
+              </div>
+              <button type="button" id="newCategoryBtn" class="btn btn--primary">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <span class="btn__text">Yeni Kategori Ekle</span>
+              </button>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th class="num">Sıra</th>
+                    <th class="col-thumb">Görsel</th>
+                    <th>Kategori Adı / Slug</th>
+                    <th class="num">Ürün Sayısı (Aktif / Toplam)</th>
+                    <th class="num">Kategori İskontosu (%)</th>
+                    <th>Aktif</th>
+                    <th class="col-actions">İşlem</th>
+                  </tr>
+                </thead>
+                <tbody id="categoriesTbody">
+                  <tr><td colspan="7" class="table-empty">Kategoriler yükleniyor...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================================
+             4. SEKME: SEKTÖR YÖNETİMİ
+             =================================================================== -->
+        <section id="tab-sectors" class="tab-panel is-hidden">
+          <div class="panel">
+            <div class="panel__header">
+              <div>
+                <h2 class="panel__title">Sektörler</h2>
+                <p class="panel__desc">Ürünleri bir veya birden fazla sektöre bağlayarak katalog filtrelemesini yönetin.</p>
+              </div>
+              <button type="button" id="newSectorBtn" class="btn btn--primary">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <span class="btn__text">Yeni Sektör Ekle</span>
+              </button>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Sektör Adı / Slug</th>
+                    <th>Açıklama</th>
+                    <th class="num">Bağlı Ürün</th>
+                    <th>Aktif</th>
+                    <th class="col-actions">İşlem</th>
+                  </tr>
+                </thead>
+                <tbody id="sectorsTbody">
+                  <tr><td colspan="5" class="table-empty">Sektörler yükleniyor...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================================
+             5. SEKME: REFERANSLAR
+             =================================================================== -->
+        <section id="tab-references" class="tab-panel is-hidden">
+          <div class="panel">
+            <div class="panel__header">
+              <div>
+                <h2 class="panel__title">Kurumsal Referanslar</h2>
+                <p class="panel__desc">Logolu ve açıklamalı kurumsal referans kartlarını yönetin, sıralayın veya gizleyin.</p>
+              </div>
+              <button type="button" id="newReferenceBtn" class="btn btn--primary">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <span class="btn__text">Yeni Referans Ekle</span>
+              </button>
+            </div>
+
+            <div id="referencesGrid" class="ref-admin-grid">
+              <div class="table-empty">Referanslar yükleniyor...</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================================
+             6. SEKME: SİTE AYARLARI
+             =================================================================== -->
+        <section id="tab-settings" class="tab-panel is-hidden">
+          <form id="settingsForm" class="settings-layout">
+            <div class="panel">
+              <div class="panel__header">
+                <div>
+                  <h2 class="panel__title">İletişim &amp; Kurumsal Bilgiler</h2>
+                  <p class="panel__desc">Header, footer, WhatsApp teklif butonları ve İletişim sayfasında kullanılan genel bilgiler.</p>
+                </div>
+              </div>
+              <div class="form-grid form-grid--2">
+                <div class="field">
+                  <label class="field__label" for="set_firma_adi">Firma Adı</label>
+                  <input id="set_firma_adi" name="firma_adi" type="text" class="input" />
+                </div>
+                <div class="field">
+                  <label class="field__label" for="set_firma_yetkili">Yetkili Kişi</label>
+                  <input id="set_firma_yetkili" name="firma_yetkili" type="text" class="input" />
+                </div>
+                <div class="field">
+                  <label class="field__label" for="set_telefon">Telefon</label>
+                  <input id="set_telefon" name="telefon" type="text" class="input" placeholder="+90 530 568 44 16" />
+                </div>
+                <div class="field">
+                  <label class="field__label" for="set_whatsapp">WhatsApp (Ülke koduyla rakam)</label>
+                  <input id="set_whatsapp" name="whatsapp" type="text" class="input" placeholder="905305684416" />
+                </div>
+                <div class="field">
+                  <label class="field__label" for="set_email">E-Posta</label>
+                  <input id="set_email" name="email" type="email" class="input" placeholder="info@novapakcanta.com" />
+                </div>
+                <div class="field">
+                  <label class="field__label" for="set_instagram">Instagram Hesabı</label>
+                  <input id="set_instagram" name="instagram" type="text" class="input" placeholder="@novapak.canta" />
+                </div>
+                <div class="field field--full">
+                  <label class="field__label" for="set_adres">Adres (Ofis ve Fabrika)</label>
+                  <textarea id="set_adres" name="adres" rows="3" class="textarea"></textarea>
+                </div>
+                <div class="field field--full">
+                  <label class="field__label" for="set_slogan">Kurumsal Slogan</label>
+                  <input id="set_slogan" name="slogan" type="text" class="input" />
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel__header">
+                <div>
+                  <h2 class="panel__title">Anasayfa Hero &amp; Hakkımızda</h2>
+                  <p class="panel__desc">Anasayfa karşılama başlıkları ve Firma Profili / Kurumsal sayfa içerikleri.</p>
+                </div>
+              </div>
+              <div class="form-grid form-grid--2">
+                <div class="field">
+                  <label class="field__label" for="set_hero_baslik">Anasayfa Hero Başlığı</label>
+                  <input id="set_hero_baslik" name="hero_baslik" type="text" class="input" />
+                </div>
+                <div class="field">
+                  <label class="field__label" for="set_hakkimizda_alt_baslik">Hakkımızda Üst Etiket</label>
+                  <input id="set_hakkimizda_alt_baslik" name="hakkimizda_alt_baslik" type="text" class="input" />
+                </div>
+                <div class="field field--full">
+                  <label class="field__label" for="set_hero_aciklama">Anasayfa Hero Açıklaması</label>
+                  <textarea id="set_hero_aciklama" name="hero_aciklama" rows="2" class="textarea"></textarea>
+                </div>
+                <div class="field field--full">
+                  <label class="field__label" for="set_hakkimizda_baslik">Hakkımızda Ana Başlık</label>
+                  <input id="set_hakkimizda_baslik" name="hakkimizda_baslik" type="text" class="input" />
+                </div>
+                <div class="field field--full">
+                  <label class="field__label" for="set_hakkimizda_icerik">Hakkımızda Metni (Paragraflar arası boş satır bırakın)</label>
+                  <textarea id="set_hakkimizda_icerik" name="hakkimizda_icerik" rows="5" class="textarea"></textarea>
+                </div>
+                <div class="field field--full">
+                  <label class="field__label" for="set_hakkimizda_gorsel">Hakkımızda / Fabrika Görseli</label>
+                  <div class="upload-field">
+                    <img id="set_hakkimizda_gorsel_preview" class="upload-preview is-hidden" alt="Hakkımızda görsel önizleme" />
+                    <div class="upload-field__controls">
+                      <input id="set_hakkimizda_gorsel" name="hakkimizda_gorsel" type="text" class="input" placeholder="/media/uploads/..." />
+                      <label class="btn btn--secondary btn--sm upload-btn">
+                        <input type="file" id="set_hakkimizda_gorsel_file" accept=".jpg,.jpeg,.png,.webp,.svg" hidden />
+                        <span class="btn__text">R2'ye Yükle</span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel__header">
+                <div>
+                  <h2 class="panel__title">XML Besleme Ayarı (Gizli)</h2>
+                  <p class="panel__desc">
+                    Bu adres yalnızca admin paneli ve zamanlanmış Cron Trigger tarafından okunur; ziyaretçilere kesinlikle açık değildir. Boş bırakılırsa Cloudflare Worker ortam değişkeni (`XML_FEED_URL`) kullanılır.
+                  </p>
+                </div>
+              </div>
+              <div class="field">
+                <label class="field__label" for="set_xml_feed_url">XML Feed URL (`xml_feed_url`)</label>
+                <input id="set_xml_feed_url" name="xml_feed_url" type="url" class="input" placeholder="https://tedarikci.com/promosyon.xml" />
+              </div>
+            </div>
+
+            <div class="settings-footer">
+              <button type="submit" id="saveSettingsBtn" class="btn btn--primary btn--lg">
+                <span class="btn__text">Ayarları Kaydet</span>
+              </button>
+            </div>
+          </form>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       GENEL FORM MODALI (ÜRÜN / KATEGORİ / SEKTÖR / REFERANS)
+       ========================================================================= -->
+  <div id="modalOverlay" class="modal-overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="modalTitle" class="modal-title">Düzenle</h2>
+        <button type="button" id="modalCloseBtn" class="icon-btn" aria-label="Pencereyi Kapat">&times;</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ONAY (SİLME) MODALI -->
+  <div id="confirmOverlay" class="modal-overlay is-hidden" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-dialog modal-dialog--sm">
+      <div class="modal-header">
+        <h2 id="confirmTitle" class="modal-title">Emin misiniz?</h2>
+        <button type="button" id="confirmCloseBtn" class="icon-btn" aria-label="Kapat">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmMessage" class="confirm-message"></p>
+        <div class="modal-actions">
+          <button type="button" id="confirmCancelBtn" class="btn btn--secondary">İptal</button>
+          <button type="button" id="confirmOkBtn" class="btn btn--danger"><span class="btn__text">Evet, Sil</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/admin/js/app.js"></script>
+</body>
+</html>
