@@ -27,11 +27,9 @@ database_id = "24bf79f2-1b9a-4296-9432-2915b6f80e39"
 [triggers]
 crons = ["0 6,18 * * *"]
 
-# Ortam Değişkenleri (Placeholder)
-# NOT: Üretimde hassas değerleri (ADMIN_PASSWORD_HASH, JWT_SECRET, XML_FEED_URL)
-# `wrangler secret put <KEY>` ile tanımlayın; yerelde `.dev.vars` dosyasını kullanın.
+# Ortam Değişkenleri
+# NOT: Hassas değerler (ADMIN_PASSWORD_HASH, JWT_SECRET) Cloudflare Secrets
+# (`wrangler secret put <KEY>` veya Dashboard) üzerinden yönetilir; yerelde `.dev.vars` kullanılır.
 [vars]
 XML_FEED_URL = "https://example.com/feed.xml"
 ADMIN_USERNAME = "admin"
-ADMIN_PASSWORD_HASH = "REPLACE_WITH_PASSWORD_HASH"
-JWT_SECRET = "REPLACE_WITH_STRONG_JWT_SECRET"
