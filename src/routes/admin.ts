@@ -1168,6 +1168,13 @@ function matchesImageSignature(ext: string, bytes: Uint8Array): boolean {
 }
 
 adminRoutes.post('/upload', async (c) => {
+  if (!c.env.BUCKET) {
+    return c.json(
+      { ok: false, error: "R2 depolama henüz aktif değil, görsel URL'si girebilirsiniz." },
+      503
+    );
+  }
+
   let formData: FormData;
   try {
     formData = await c.req.formData();

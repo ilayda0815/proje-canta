@@ -11,7 +11,7 @@ export interface AppVariables {
 
 export interface Env {
   DB: D1Database;
-  BUCKET: R2Bucket;
+  BUCKET?: R2Bucket;
   ASSETS: Fetcher;
   XML_FEED_URL?: string;
   ADMIN_USERNAME?: string;

@@ -39,6 +39,13 @@ app.route('/api/admin', adminRoutes);
 
 // R2 Görsel Deposu sunum yolu (/media/*)
 app.get('/media/*', async (c) => {
+  if (!c.env.BUCKET) {
+    return c.json(
+      { ok: false, error: "R2 depolama henüz aktif değil, görsel URL'si girebilirsiniz." },
+      503
+    );
+  }
+
   const key = c.req.path.replace(/^\/media\//, '');
   if (!key || key.includes('..')) {
     return c.json({ ok: false, error: 'Geçersiz medya yolu.' }, 400);
