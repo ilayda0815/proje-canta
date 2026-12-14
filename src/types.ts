@@ -92,12 +92,18 @@ export interface XmlSyncResult {
 
 export interface CorporatePageRow {
   page_key: string;
+  button_label: string;
+  page_type: 'builtin' | 'custom';
+  is_active: number;
+  sort_order: number;
   hero_tag: string;
   hero_title: string;
   hero_desc: string;
   section_tag: string;
   section_title: string;
   section_intro: string;
+  body_content: string;
+  cards_json: string;
   content_json: string;
   updated_at: string;
 }

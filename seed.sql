@@ -1211,9 +1211,13 @@ Doğayı koruyan "Tekrar Kullanılır (Reusable)" yaklaşımımızla, bez çanta
 INSERT OR IGNORE INTO site_settings (key, value) VALUES ('hakkimizda_gorsel', '/assets/uploads/hakkimizda-fabrika.jpg');
 INSERT OR IGNORE INTO site_settings (key, value) VALUES ('hakkimizda_istatistikler', '[{"deger":"Yüksek Hız","etiket":"Modern Otomatik İmalat Parkuru"},{"deger":"Geniş Dağıtım","etiket":"Yurtiçi & Uluslararası Sevkiyat"},{"deger":"Özel İmalat","etiket":"İsteğe Göre Özel Ölçü ve Logo Baskı"},{"deger":"Doğa Dostu","etiket":"Yeniden Kullanılabilir Kumaş Dokusu"}]');
 
--- 8. Kurumsal Tekil Sayfa Metinleri (6 sayfa)
-INSERT OR IGNORE INTO corporate_pages (page_key, hero_tag, hero_title, hero_desc, section_tag, section_title, section_intro, content_json) VALUES (
+-- 8. Kurumsal Sayfalar & Dinamik Butonlar (6 yerleşik builtin sayfa)
+INSERT OR IGNORE INTO corporate_pages (page_key, button_label, page_type, is_active, sort_order, hero_tag, hero_title, hero_desc, section_tag, section_title, section_intro, body_content, cards_json, content_json) VALUES (
   'firma-profili',
+  'Firma Profili',
+  'builtin',
+  1,
+  1,
   '01 • Kurumsal Kimlik & Üretim Gücü',
   'Firma Profilimiz',
   'Nova Pak Çanta Promosyon; sürdürülebilir, doğa dostu ve tekrar kullanılabilir endüstriyel bez çanta üretiminde tam entegre tesis yapısıyla hizmet veren lider kuruluştur.',
@@ -1224,61 +1228,93 @@ INSERT OR IGNORE INTO corporate_pages (page_key, hero_tag, hero_title, hero_desc
 Ulusal ve uluslararası zincir marketlerden seçkin perakende markalarına, kurumsal zirvelerden ihracat pazarlarına kadar geniş bir portföye; kalıp hazırlama, yüksek çözünürlüklü baskı, otomatik ultrasonik kaynak ve konfeksiyon süreçlerinin tamamını kendi entegre tesislerimizde sunuyoruz.
 
 Doğayı koruyan "Tekrar Kullanılır (Reusable)" yaklaşımımızla, bez çantalarımız defalarca kullanılarak plastik poşet tüketimini azaltmaya ve çevre bilincini güçlendirmeye katkı sağlar.',
+  '',
+  '[]',
   '{"image_url":"/assets/uploads/hakkimizda-fabrika.jpg","stats":[{"deger":"Yüksek Hız","etiket":"Modern Otomatik İmalat Parkuru"},{"deger":"Geniş Dağıtım","etiket":"Yurtiçi & Uluslararası Sevkiyat"},{"deger":"Özel İmalat","etiket":"İsteğe Göre Özel Ölçü ve Logo Baskı"},{"deger":"Doğa Dostu","etiket":"Yeniden Kullanılabilir Kumaş Dokusu"}],"highlights":[{"badge":"Entegre Tesis","title":"Tek Çatı Altında Tüm Süreçler","desc":"Dokuma, laminasyon, rotogravür baskı, ultrasonik hatlar ve paketleme aşamalarının tamamı kendi kalite kontrol uzmanlarımızın denetimindedir."},{"badge":"Sıfır Hata","title":"Robotik & Otomasyon Teknolojisi","desc":"İpliksiz ultrasonik birleştirme hatlarımız dakikada yüzlerce çanta üretim hızıyla hem milimetrik hassasiyet hem de sıfır hata standardı sağlar."},{"badge":"Yeşil Enerji","title":"Karbon Ayak İzi Düşük Üretim","desc":"Tesisimizde su bazlı ekolojik boyalar, yenilenebilir enerji desteği ve sıfır atık tekstil geri kazanım modelleri uygulanmaktadır."}]}'
 );
 
-INSERT OR IGNORE INTO corporate_pages (page_key, hero_tag, hero_title, hero_desc, section_tag, section_title, section_intro, content_json) VALUES (
+INSERT OR IGNORE INTO corporate_pages (page_key, button_label, page_type, is_active, sort_order, hero_tag, hero_title, hero_desc, section_tag, section_title, section_intro, body_content, cards_json, content_json) VALUES (
   'yonetim-ve-ekibimiz',
+  'Yönetim ve Ekibimiz',
+  'builtin',
+  1,
+  2,
   '02 • İnsan Kaynağı & Liderlik',
   'Yönetim ve Ekibimiz',
   'Deneyimli yönetim kurulumuz, tekstil ve endüstri mühendislerimiz, grafik tasarım uzmanlarımız ve kalifiye üretim kadromuzla başarıyı birlikte inşa ediyoruz.',
   'Kurumsal Yapılanma',
   'Uzman Kadro, Güçlü Liderlik',
   'Nova Pak bünyesindeki her proje; mühendislik hassasiyeti, yaratıcı tasarım vizyonu ve zamanında teslimat prensibiyle yönetilir. Çalışanlarımızın sürekli eğitimi ve iş sağlığı güvenliği en temel önceliğimizdir.',
+  '',
+  '[]',
   '{}'
 );
 
-INSERT OR IGNORE INTO corporate_pages (page_key, hero_tag, hero_title, hero_desc, section_tag, section_title, section_intro, content_json) VALUES (
+INSERT OR IGNORE INTO corporate_pages (page_key, button_label, page_type, is_active, sort_order, hero_tag, hero_title, hero_desc, section_tag, section_title, section_intro, body_content, cards_json, content_json) VALUES (
   'grup-sirketleri',
+  'Grup Şirketleri',
+  'builtin',
+  1,
+  3,
   '03 • Entegre Ekosistem & Üretim Ağı',
   'Grup Şirketlerimiz',
   'Ham maddeden dokumaya, ileri teknoloji mekatronikten küresel lojistiğe kadar birbirini tamamlayan entegre grup yapımızla kusursuz değer zinciri sunuyoruz.',
   'Entegre Yapılanma',
   'Sinerji Yaratan Şirketler Topluluğu',
   'Nova Pak ekosistemi, bez çanta üretiminin her kritik aşamasını kendi uzmanlaşmış grup şirketleriyle yöneterek tedarik zinciri aksamalarını sıfıra indirir.',
+  '',
+  '[]',
   '{}'
 );
 
-INSERT OR IGNORE INTO corporate_pages (page_key, hero_tag, hero_title, hero_desc, section_tag, section_title, section_intro, content_json) VALUES (
+INSERT OR IGNORE INTO corporate_pages (page_key, button_label, page_type, is_active, sort_order, hero_tag, hero_title, hero_desc, section_tag, section_title, section_intro, body_content, cards_json, content_json) VALUES (
   'misyon-ve-vizyon',
+  'Misyon ve Vizyonu',
+  'builtin',
+  1,
+  4,
   '04 • Temel Değerlerimiz & Yeşil Gelecek',
   'Misyon ve Vizyonumuz',
   'Doğayı koruyan, tek kullanımlık plastik poşet tüketimini azaltan ve markaların prestijini geleceğe taşıyan sürdürülebilir üretim felsefesi.',
   'Kurumsal Felsefemiz',
   'Geleceğe Değer Katan İlkelerimiz',
   '',
+  '',
+  '[]',
   '{"mission_badge":"Misyonumuz","mission_title":"Doğayı Koruyan, Markalara Değer Katan Üretim","mission_desc":"Tek kullanımlık plastik atıkların önüne geçmek amacıyla; uzun ömürlü, yüksek dayanımlı, geri dönüştürülebilir ve estetik bez çantalar üreterek iş ortaklarımızın kurumsal prestijini en çevreci ve güvenilir şekilde taşımak.","vision_badge":"Vizyonumuz","vision_title":"Sürdürülebilir Ambalajda Küresel Teknoloji Öncüsü Olmak","vision_desc":"Tescilli ve özel çanta modellerimizle (Netbag, Netstrong, Netcool, Netgo, Nethandle, Neteco) hem Türkiye''de hem de dünya pazarlarında doğa dostu ambalaj teknolojisinin referans ve lider markası olmak.","principles":[{"badge":"İlke 01","title":"Gezegene Saygı","desc":"Tüm üretimimizde sıfır atık prensibi, su bazlı ekolojik mürekkepler ve düşük karbon salınımı esastır."},{"badge":"İlke 02","title":"Tavizsiz Kalite","desc":"Her partide ISO 9001 güvencesiyle milimetrik dikiş/kaynak hassasiyeti ve yüksek taşıma mukavemeti sunulur."},{"badge":"İlke 03","title":"İnovasyon Tutkusu","desc":"Geleneksel çantayı yeniden tasarlayan modern ultrasonik üretim ve ergonomik kulp sistemleri sunuyoruz."}]}'
 );
 
-INSERT OR IGNORE INTO corporate_pages (page_key, hero_tag, hero_title, hero_desc, section_tag, section_title, section_intro, content_json) VALUES (
+INSERT OR IGNORE INTO corporate_pages (page_key, button_label, page_type, is_active, sort_order, hero_tag, hero_title, hero_desc, section_tag, section_title, section_intro, body_content, cards_json, content_json) VALUES (
   'sponsorluklar-ve-oduller',
+  'Sponsorluklar ve Ödüller',
+  'builtin',
+  1,
+  5,
   '05 • Başarılarımız & Sosyal Sorumluluk',
   'Sponsorluklar ve Ödüllerimiz',
   'Yenilikçi endüstriyel tasarımlarımızla kazandığımız sektörel ödüller ve doğayı koruma vizyonumuzla desteklediğimiz kurumsal sosyal sorumluluk projeleri.',
   'Sektörel Başarılar',
   'Tescilli Tasarım ve Çevre Ödülleri',
   'Geliştirdiğimiz ergonomik kulp sistemleri ve sıfır atık odaklı üretim teknolojimiz ulusal ve uluslararası platformlarda ödüllendirilmektedir.',
+  '',
+  '[]',
   '{}'
 );
 
-INSERT OR IGNORE INTO corporate_pages (page_key, hero_tag, hero_title, hero_desc, section_tag, section_title, section_intro, content_json) VALUES (
+INSERT OR IGNORE INTO corporate_pages (page_key, button_label, page_type, is_active, sort_order, hero_tag, hero_title, hero_desc, section_tag, section_title, section_intro, body_content, cards_json, content_json) VALUES (
   'sss',
+  'Sıkça Sorulan Sorular',
+  'builtin',
+  1,
+  6,
   '06 • Merak Edilen Kurumsal Detaylar',
   'Sıkça Sorulan Sorular',
   'Bez çanta sipariş adetleri, kumaş türleri, baskı teknikleri, numune ve teslimat süreçleri hakkında merak ettiğiniz tüm soruların yanıtları.',
   'Yardım & Rehber',
   'Merak Edilen Sorular ve Yanıtları',
   'Toptan bez çanta siparişlerinizde süreçlerin nasıl işlediğini aşağıda derledik. Farklı bir sorunuz varsa WhatsApp destek hattımızdan anında bilgi alabilirsiniz.',
+  '',
+  '[]',
   '{}'
 );
 

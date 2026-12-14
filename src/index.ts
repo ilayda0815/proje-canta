@@ -69,6 +69,42 @@ app.all('/api/*', (c) => {
   return c.json({ ok: false, error: 'API endpoint bulunamadı.' }, 404);
 });
 
+// Dinamik kurumsal özel sayfa yolu (/kurumsal/<slug>)
+const BUILTIN_CORPORATE_SLUGS = new Set([
+  'firma-profili',
+  'yonetim-ve-ekibimiz',
+  'grup-sirketleri',
+  'misyon-ve-vizyon',
+  'sponsorluklar-ve-oduller',
+  'sss',
+]);
+
+app.get('/kurumsal/:slug', async (c) => {
+  const slug = (c.req.param('slug') || '').trim().toLowerCase();
+  if (!slug) {
+    return c.redirect('/kurumsal.html', 302);
+  }
+  if (BUILTIN_CORPORATE_SLUGS.has(slug)) {
+    return c.redirect(`/${slug}.html`, 302);
+  }
+  if (c.env.ASSETS) {
+    let assetUrl = new URL('/kurumsal-sayfa.html', c.req.url);
+    let assetRes = await c.env.ASSETS.fetch(new Request(assetUrl.toString(), { method: 'GET' }));
+    if (assetRes.status >= 300 && assetRes.status < 400) {
+      const loc = assetRes.headers.get('location');
+      if (loc) {
+        assetUrl = new URL(loc, c.req.url);
+        assetRes = await c.env.ASSETS.fetch(new Request(assetUrl.toString(), { method: 'GET' }));
+      }
+    }
+    return new Response(assetRes.body, {
+      status: assetRes.status,
+      headers: assetRes.headers,
+    });
+  }
+  return c.redirect(`/kurumsal-sayfa.html?sayfa=${encodeURIComponent(slug)}`, 302);
+});
+
 // Diğer tüm yolları Cloudflare Static Assets'e devret
 app.all('*', async (c) => {
   if (c.env.ASSETS) {

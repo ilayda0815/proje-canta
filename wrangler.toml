@@ -8,7 +8,7 @@ compatibility_flags = ["nodejs_compat"]
 [assets]
 directory = "."
 binding = "ASSETS"
-run_worker_first = ["/api/*", "/media/*"]
+run_worker_first = ["/api/*", "/media/*", "/kurumsal/*"]
 
 # Cloudflare D1 Veritabanı Binding
 # Üretim ortamında `wrangler d1 create proje-canta-db` çıktısındaki database_id değerini yazın.

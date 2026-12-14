@@ -1289,7 +1289,7 @@ adminRoutes.get('/sync-logs', async (c) => {
 // -----------------------------------------------------------------------------
 // 8. KURUMSAL YÖNETİM (/api/admin/corporate/*)
 // -----------------------------------------------------------------------------
-const ALLOWED_CORP_PAGE_KEYS = new Set([
+const BUILTIN_CORP_PAGE_KEYS = new Set([
   'firma-profili',
   'yonetim-ve-ekibimiz',
   'grup-sirketleri',
@@ -1297,6 +1297,8 @@ const ALLOWED_CORP_PAGE_KEYS = new Set([
   'sponsorluklar-ve-oduller',
   'sss',
 ]);
+
+const RESERVED_CORP_SLUGS = new Set(['admin', 'api', 'media', 'kurumsal', 'index', 'kategori', 'promosyon']);
 
 function safeParseJsonObj(raw: string): Record<string, unknown> {
   try {
@@ -1310,27 +1312,137 @@ function safeParseJsonObj(raw: string): Record<string, unknown> {
   return {};
 }
 
+function safeParseCardsArray(raw: unknown): Array<{ badge: string; title: string; desc: string }> {
+  let list: unknown = raw;
+  if (typeof raw === 'string') {
+    try {
+      list = JSON.parse(raw || '[]');
+    } catch {
+      list = [];
+    }
+  }
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter((item) => item && typeof item === 'object')
+    .map((item) => ({
+      badge: String((item as Record<string, unknown>).badge ?? '').trim(),
+      title: String((item as Record<string, unknown>).title ?? '').trim(),
+      desc: String((item as Record<string, unknown>).desc ?? '').trim(),
+    }))
+    .filter((item) => item.title || item.desc);
+}
+
+function formatAdminCorporatePage(row: CorporatePageRow) {
+  return {
+    ...row,
+    url: row.page_type === 'builtin' ? `/${row.page_key}.html` : `/kurumsal/${row.page_key}`,
+    cards: safeParseCardsArray(row.cards_json),
+    content: safeParseJsonObj(row.content_json),
+  };
+}
+
 adminRoutes.get('/corporate/pages', async (c) => {
   const res = await c.env.DB.prepare(
-    `SELECT page_key, hero_tag, hero_title, hero_desc, section_tag, section_title, section_intro, content_json, updated_at
+    `SELECT page_key, button_label, page_type, is_active, sort_order, hero_tag, hero_title, hero_desc,
+            section_tag, section_title, section_intro, body_content, cards_json, content_json, updated_at
      FROM corporate_pages
-     ORDER BY page_key ASC`
+     ORDER BY sort_order ASC, page_key ASC`
   ).all<CorporatePageRow>();
 
-  const pages: Record<string, Record<string, unknown>> = {};
-  for (const row of res.results || []) {
-    pages[row.page_key] = {
-      ...row,
-      content: safeParseJsonObj(row.content_json),
-    };
+  const pagesList = (res.results || []).map(formatAdminCorporatePage);
+  const pages: Record<string, ReturnType<typeof formatAdminCorporatePage>> = {};
+  for (const item of pagesList) {
+    pages[item.page_key] = item;
   }
 
-  return c.json({ ok: true, pages });
+  return c.json({ ok: true, pages_list: pagesList, pages });
+});
+
+adminRoutes.post('/corporate/pages', async (c) => {
+  let body: Record<string, unknown>;
+  try {
+    body = (await c.req.json()) as Record<string, unknown>;
+  } catch {
+    return c.json({ ok: false, error: 'Geçersiz JSON gövdesi.' }, 400);
+  }
+
+  const buttonLabel = String(body.button_label ?? '').trim();
+  if (!buttonLabel) {
+    return c.json({ ok: false, error: 'Buton adı (button_label) zorunludur.' }, 400);
+  }
+
+  const rawSlug = String(body.page_key ?? body.slug ?? '').trim();
+  const pageKey = slugify(rawSlug || buttonLabel);
+  if (!pageKey || pageKey.length < 2) {
+    return c.json({ ok: false, error: 'Geçerli bir sayfa slug anahtarı üretilemedi.' }, 400);
+  }
+  if (RESERVED_CORP_SLUGS.has(pageKey) || BUILTIN_CORP_PAGE_KEYS.has(pageKey)) {
+    return c.json({ ok: false, error: `"${pageKey}" anahtarı sistem tarafından ayrılmıştır; farklı bir slug girin.` }, 409);
+  }
+
+  const duplicate = await c.env.DB.prepare('SELECT page_key FROM corporate_pages WHERE page_key = ?')
+    .bind(pageKey)
+    .first<{ page_key: string }>();
+  if (duplicate) {
+    return c.json({ ok: false, error: `"${pageKey}" slug değerine sahip bir kurumsal sayfa zaten mevcut.` }, 409);
+  }
+
+  const maxOrderRow = await c.env.DB.prepare('SELECT COALESCE(MAX(sort_order), 0) AS max_order FROM corporate_pages').first<{
+    max_order: number;
+  }>();
+  const defaultOrder = Number(maxOrderRow?.max_order ?? 0) + 1;
+
+  const isActive = toBoolInt(body.is_active, 1);
+  const sortOrder = Number.isFinite(Number(body.sort_order)) && body.sort_order !== '' ? Number(body.sort_order) : defaultOrder;
+  const heroTag = String(body.hero_tag ?? '').trim() || `Kurumsal • ${buttonLabel}`;
+  const heroTitle = String(body.hero_title ?? '').trim() || buttonLabel;
+  const heroDesc = String(body.hero_desc ?? '').trim();
+  const sectionTag = String(body.section_tag ?? '').trim() || buttonLabel;
+  const sectionTitle = String(body.section_title ?? '').trim() || heroTitle;
+  const sectionIntro = String(body.section_intro ?? '').trim();
+  const bodyContent = String(body.body_content ?? '').trim();
+  const cardsArr = safeParseCardsArray(body.cards ?? body.cards_json ?? []);
+  const cardsJson = JSON.stringify(cardsArr);
+  const contentObj =
+    body.content && typeof body.content === 'object' && !Array.isArray(body.content)
+      ? (body.content as Record<string, unknown>)
+      : safeParseJsonObj(typeof body.content_json === 'string' ? body.content_json : '{}');
+  const contentJson = JSON.stringify(contentObj);
+
+  await c.env.DB.prepare(
+    `INSERT INTO corporate_pages (
+       page_key, button_label, page_type, is_active, sort_order,
+       hero_tag, hero_title, hero_desc, section_tag, section_title, section_intro,
+       body_content, cards_json, content_json, updated_at
+     ) VALUES (?, ?, 'custom', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`
+  )
+    .bind(
+      pageKey,
+      buttonLabel,
+      isActive,
+      sortOrder,
+      heroTag,
+      heroTitle,
+      heroDesc,
+      sectionTag,
+      sectionTitle,
+      sectionIntro,
+      bodyContent,
+      cardsJson,
+      contentJson
+    )
+    .run();
+
+  const created = await c.env.DB.prepare('SELECT * FROM corporate_pages WHERE page_key = ?')
+    .bind(pageKey)
+    .first<CorporatePageRow>();
+
+  return c.json({ ok: true, page: created ? formatAdminCorporatePage(created) : null }, 201);
 });
 
 adminRoutes.put('/corporate/pages/:pageKey', async (c) => {
-  const pageKey = (c.req.param('pageKey') || '').trim();
-  if (!ALLOWED_CORP_PAGE_KEYS.has(pageKey)) {
+  const pageKey = (c.req.param('pageKey') || '').trim().toLowerCase();
+  if (!pageKey) {
     return c.json({ ok: false, error: 'Geçersiz kurumsal sayfa anahtarı.' }, 400);
   }
 
@@ -1341,11 +1453,26 @@ adminRoutes.put('/corporate/pages/:pageKey', async (c) => {
     return c.json({ ok: false, error: 'Geçersiz JSON gövdesi.' }, 400);
   }
 
-  const existing = await c.env.DB.prepare(
-    'SELECT page_key, hero_tag, hero_title, hero_desc, section_tag, section_title, section_intro, content_json FROM corporate_pages WHERE page_key = ?'
-  )
+  const existing = await c.env.DB.prepare('SELECT * FROM corporate_pages WHERE page_key = ?')
     .bind(pageKey)
     .first<CorporatePageRow>();
+
+  if (!existing && !BUILTIN_CORP_PAGE_KEYS.has(pageKey)) {
+    return c.json({ ok: false, error: 'Kurumsal sayfa bulunamadı.' }, 404);
+  }
+
+  const pageType: 'builtin' | 'custom' =
+    existing?.page_type || (BUILTIN_CORP_PAGE_KEYS.has(pageKey) ? 'builtin' : 'custom');
+  const buttonLabel =
+    body.button_label !== undefined
+      ? String(body.button_label ?? '').trim() || existing?.button_label || pageKey
+      : existing?.button_label || pageKey;
+  const isActive =
+    body.is_active !== undefined ? toBoolInt(body.is_active, existing?.is_active ?? 1) : existing?.is_active ?? 1;
+  const sortOrder =
+    body.sort_order !== undefined && Number.isFinite(Number(body.sort_order))
+      ? Number(body.sort_order)
+      : existing?.sort_order ?? 0;
 
   const heroTag = body.hero_tag !== undefined ? String(body.hero_tag ?? '').trim() : existing?.hero_tag || '';
   const heroTitle = body.hero_title !== undefined ? String(body.hero_title ?? '').trim() : existing?.hero_title || '';
@@ -1355,6 +1482,16 @@ adminRoutes.put('/corporate/pages/:pageKey', async (c) => {
     body.section_title !== undefined ? String(body.section_title ?? '').trim() : existing?.section_title || '';
   const sectionIntro =
     body.section_intro !== undefined ? String(body.section_intro ?? '').trim() : existing?.section_intro || '';
+  const bodyContent =
+    body.body_content !== undefined ? String(body.body_content ?? '').trim() : existing?.body_content || '';
+
+  let cardsArr = safeParseCardsArray(existing?.cards_json || '[]');
+  if (body.cards !== undefined) {
+    cardsArr = safeParseCardsArray(body.cards);
+  } else if (body.cards_json !== undefined) {
+    cardsArr = safeParseCardsArray(body.cards_json);
+  }
+  const cardsJson = JSON.stringify(cardsArr);
 
   let contentObj = safeParseJsonObj(existing?.content_json || '{}');
   if (body.content && typeof body.content === 'object' && !Array.isArray(body.content)) {
@@ -1365,19 +1502,42 @@ adminRoutes.put('/corporate/pages/:pageKey', async (c) => {
   const contentJson = JSON.stringify(contentObj);
 
   await c.env.DB.prepare(
-    `INSERT INTO corporate_pages (page_key, hero_tag, hero_title, hero_desc, section_tag, section_title, section_intro, content_json, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+    `INSERT INTO corporate_pages (
+       page_key, button_label, page_type, is_active, sort_order,
+       hero_tag, hero_title, hero_desc, section_tag, section_title, section_intro,
+       body_content, cards_json, content_json, updated_at
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
      ON CONFLICT(page_key) DO UPDATE SET
+       button_label = excluded.button_label,
+       is_active = excluded.is_active,
+       sort_order = excluded.sort_order,
        hero_tag = excluded.hero_tag,
        hero_title = excluded.hero_title,
        hero_desc = excluded.hero_desc,
        section_tag = excluded.section_tag,
        section_title = excluded.section_title,
        section_intro = excluded.section_intro,
+       body_content = excluded.body_content,
+       cards_json = excluded.cards_json,
        content_json = excluded.content_json,
        updated_at = datetime('now')`
   )
-    .bind(pageKey, heroTag, heroTitle, heroDesc, sectionTag, sectionTitle, sectionIntro, contentJson)
+    .bind(
+      pageKey,
+      buttonLabel,
+      pageType,
+      isActive,
+      sortOrder,
+      heroTag,
+      heroTitle,
+      heroDesc,
+      sectionTag,
+      sectionTitle,
+      sectionIntro,
+      bodyContent,
+      cardsJson,
+      contentJson
+    )
     .run();
 
   // Firma Profili güncellendiğinde eski site_settings hakkimizda_* anahtarlarını da eşitle
@@ -1402,19 +1562,36 @@ adminRoutes.put('/corporate/pages/:pageKey', async (c) => {
     }
   }
 
+  const updated = await c.env.DB.prepare('SELECT * FROM corporate_pages WHERE page_key = ?')
+    .bind(pageKey)
+    .first<CorporatePageRow>();
+
   return c.json({
     ok: true,
-    page: {
-      page_key: pageKey,
-      hero_tag: heroTag,
-      hero_title: heroTitle,
-      hero_desc: heroDesc,
-      section_tag: sectionTag,
-      section_title: sectionTitle,
-      section_intro: sectionIntro,
-      content: contentObj,
-    },
+    page: updated ? formatAdminCorporatePage(updated) : null,
   });
+});
+
+adminRoutes.delete('/corporate/pages/:pageKey', async (c) => {
+  const pageKey = (c.req.param('pageKey') || '').trim().toLowerCase();
+  if (!pageKey) return c.json({ ok: false, error: 'Geçersiz sayfa anahtarı.' }, 400);
+
+  const existing = await c.env.DB.prepare('SELECT page_key, page_type FROM corporate_pages WHERE page_key = ?')
+    .bind(pageKey)
+    .first<{ page_key: string; page_type: string }>();
+
+  if (!existing) {
+    return c.json({ ok: false, error: 'Kurumsal sayfa bulunamadı.' }, 404);
+  }
+  if (existing.page_type === 'builtin' || BUILTIN_CORP_PAGE_KEYS.has(pageKey)) {
+    return c.json(
+      { ok: false, error: 'Yerleşik kurumsal sayfalar silinemez; görünmesini istemiyorsanız pasife alabilirsiniz.' },
+      400
+    );
+  }
+
+  await c.env.DB.prepare('DELETE FROM corporate_pages WHERE page_key = ?').bind(pageKey).run();
+  return c.json({ ok: true, deleted_key: pageKey });
 });
 
 // --- 8.1 Yönetim ve Ekibimiz (team_members) ---

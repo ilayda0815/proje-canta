@@ -23,31 +23,357 @@ import {
 const corpState = {
   activeSubtab: 'firma-profili',
   pages: {},
+  pagesList: [],
   team: [],
   companies: [],
   awards: [],
   faqs: [],
-  initialized: false,
 };
 
 function getPage(key) {
   return (
     corpState.pages[key] || {
       page_key: key,
+      button_label: key,
+      page_type: 'custom',
+      is_active: 1,
+      sort_order: 0,
       hero_tag: '',
       hero_title: '',
       hero_desc: '',
       section_tag: '',
       section_title: '',
       section_intro: '',
+      body_content: '',
+      cards: [],
       content: {},
     }
   );
 }
 
+function renderButtonsManager() {
+  const host = document.getElementById('corpButtonsManager');
+  if (!host) return;
+
+  const rowsHtml = corpState.pagesList.length
+    ? corpState.pagesList
+        .map((p) => {
+          const isBuiltin = p.page_type === 'builtin';
+          const isSelected = corpState.activeSubtab === p.page_key;
+          return `
+            <tr class="${isSelected ? 'is-selected-row' : ''}">
+              <td class="num">
+                <input
+                  type="number"
+                  class="input corp-inline-order"
+                  data-order-key="${esc(p.page_key)}"
+                  value="${esc(p.sort_order)}"
+                  aria-label="${esc(p.button_label)} sıra"
+                />
+              </td>
+              <td>
+                <span class="cell-title">${esc(p.button_label)}</span>
+                <span class="cell-sub">
+                  <a href="${esc(p.url)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;">${esc(p.url)}</a>
+                </span>
+              </td>
+              <td>
+                <span class="badge ${isBuiltin ? 'badge--neutral' : 'badge--info'}">
+                  ${isBuiltin ? 'Yerleşik' : 'Özel Sayfa'}
+                </span>
+              </td>
+              <td>
+                <label class="switch" title="${p.is_active ? 'Aktif (Sitede Görünür)' : 'Pasif (Gizli)'}">
+                  <input type="checkbox" class="corp-page-active-toggle" data-key="${esc(p.page_key)}" ${p.is_active ? 'checked' : ''} />
+                  <span class="switch__slider"></span>
+                </label>
+              </td>
+              <td class="col-actions">
+                <div class="row-actions">
+                  <button type="button" class="btn btn--secondary btn--sm corp-page-open-editor" data-key="${esc(p.page_key)}">
+                    İçerik
+                  </button>
+                  <button type="button" class="icon-btn corp-page-edit-btn" data-key="${esc(p.page_key)}" title="Buton Adı / Sıra Düzenle">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                  </button>
+                  ${
+                    isBuiltin
+                      ? `<button type="button" class="icon-btn" disabled title="Yerleşik sayfalar silinemez; pasife alabilirsiniz" style="opacity:0.35;cursor:not-allowed;">
+                           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                         </button>`
+                      : `<button type="button" class="icon-btn icon-btn--danger corp-page-del-btn" data-key="${esc(p.page_key)}" title="Özel Sayfayı Sil">
+                           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+                         </button>`
+                  }
+                </div>
+              </td>
+            </tr>
+          `;
+        })
+        .join('')
+    : '<tr><td colspan="5" class="table-empty">Kurumsal sayfa bulunamadı.</td></tr>';
+
+  host.innerHTML = `
+    <div class="panel corp-buttons-panel">
+      <div class="panel__header">
+        <div>
+          <h2 class="panel__title">Kurumsal Butonlar &amp; Sayfalar</h2>
+          <p class="panel__desc">
+            Üst menü, footer ve kurumsal geçiş çubuğundaki butonları sıralayın, adını değiştirin, gizleyin veya yeni özel kurumsal sayfa ekleyin.
+          </p>
+        </div>
+        <button type="button" id="newCorpPageBtn" class="btn btn--primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span class="btn__text">Yeni Kurumsal Buton Ekle</span>
+        </button>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th class="num" style="width:90px;">Sıra</th>
+              <th>Buton Adı &amp; Bağlantı</th>
+              <th>Tür</th>
+              <th>Aktif</th>
+              <th class="col-actions">İşlem</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  host.querySelector('#newCorpPageBtn')?.addEventListener('click', () => openCorporatePageModal(null));
+
+  host.querySelectorAll('.corp-inline-order').forEach((input) => {
+    input.addEventListener('change', async () => {
+      const key = input.dataset.orderKey;
+      const nextOrder = Number(input.value);
+      if (!Number.isFinite(nextOrder)) return;
+      input.disabled = true;
+      try {
+        await api.put(`/api/admin/corporate/pages/${encodeURIComponent(key)}`, { sort_order: nextOrder });
+        showToast('Buton sırası güncellendi.', 'success');
+        await refreshPagesOnly();
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        input.disabled = false;
+      }
+    });
+  });
+
+  host.querySelectorAll('.corp-page-active-toggle').forEach((toggle) => {
+    toggle.addEventListener('change', async () => {
+      const key = toggle.dataset.key;
+      const nextVal = toggle.checked ? 1 : 0;
+      toggle.disabled = true;
+      try {
+        await api.put(`/api/admin/corporate/pages/${encodeURIComponent(key)}`, { is_active: nextVal });
+        showToast(nextVal ? 'Buton sitede görünür yapıldı.' : 'Buton siteden gizlendi.', 'success');
+        await refreshPagesOnly();
+      } catch (err) {
+        toggle.checked = !toggle.checked;
+        showToast(err.message, 'error');
+      } finally {
+        toggle.disabled = false;
+      }
+    });
+  });
+
+  host.querySelectorAll('.corp-page-open-editor').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      corpState.activeSubtab = btn.dataset.key;
+      renderButtonsManager();
+      renderSubtabNav();
+      renderActiveSubtab();
+      document.getElementById('corpSubtabsBar')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+
+  host.querySelectorAll('.corp-page-edit-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const p = corpState.pages[btn.dataset.key];
+      if (p) openCorporatePageModal(p);
+    });
+  });
+
+  host.querySelectorAll('.corp-page-del-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const key = btn.dataset.key;
+      const p = corpState.pages[key];
+      if (!p) return;
+      const ok = await confirmAction(`"${p.button_label}" özel kurumsal sayfasını kalıcı olarak silmek istiyor musunuz?`);
+      if (!ok) return;
+      try {
+        await api.del(`/api/admin/corporate/pages/${encodeURIComponent(key)}`);
+        showToast('Özel kurumsal sayfa silindi.', 'success');
+        if (corpState.activeSubtab === key) {
+          corpState.activeSubtab = 'firma-profili';
+        }
+        await refreshPagesOnly();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+  });
+}
+
 function renderSubtabNav() {
-  document.querySelectorAll('#corpSubtabsBar .subtab-btn').forEach((btn) => {
-    btn.classList.toggle('is-active', btn.dataset.subtab === corpState.activeSubtab);
+  const bar = document.getElementById('corpSubtabsBar');
+  if (!bar) return;
+
+  bar.innerHTML = corpState.pagesList
+    .map((p) => {
+      const classes = ['subtab-btn'];
+      if (p.page_key === corpState.activeSubtab) classes.push('is-active');
+      if (!p.is_active) classes.push('subtab-btn--passive');
+      if (p.page_type === 'custom') classes.push('subtab-btn--custom');
+      return `<button type="button" class="${classes.join(' ')}" data-subtab="${esc(p.page_key)}">${esc(p.button_label)}</button>`;
+    })
+    .join('');
+
+  bar.querySelectorAll('.subtab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      corpState.activeSubtab = btn.dataset.subtab;
+      renderButtonsManager();
+      renderSubtabNav();
+      renderActiveSubtab();
+    });
+  });
+}
+
+async function refreshPagesOnly() {
+  const pagesRes = await api.get('/api/admin/corporate/pages');
+  corpState.pages = pagesRes.pages || {};
+  corpState.pagesList = pagesRes.pages_list || Object.values(corpState.pages);
+  if (!corpState.pages[corpState.activeSubtab] && corpState.pagesList.length > 0) {
+    corpState.activeSubtab = corpState.pagesList[0].page_key;
+  }
+  renderButtonsManager();
+  renderSubtabNav();
+  renderActiveSubtab();
+}
+
+function openCorporatePageModal(page) {
+  const isEdit = Boolean(page);
+  const isBuiltin = page?.page_type === 'builtin';
+  const nextOrder = corpState.pagesList.reduce((m, x) => Math.max(m, Number(x.sort_order || 0)), 0) + 1;
+
+  const body = openModal(
+    isEdit ? `Buton Ayarı — ${page.button_label}` : 'Yeni Kurumsal Buton & Sayfa Ekle',
+    `
+      <form id="corpPageCreateModalForm" class="form-stack">
+        <div class="form-grid form-grid--2" style="padding:0;">
+          <div class="field">
+            <label class="field__label" for="cp_label">Buton Metni *</label>
+            <input id="cp_label" type="text" class="input" value="${esc(page?.button_label || '')}" placeholder="örn: Kalite Politikamız" required />
+          </div>
+          <div class="field">
+            <label class="field__label" for="cp_slug">URL Slug ${isEdit ? '(Sabit)' : '(Boş bırakılırsa otomatik)'}</label>
+            <input id="cp_slug" type="text" class="input" value="${esc(page?.page_key || '')}" placeholder="kalite-politikamiz" ${isEdit ? 'disabled' : ''} />
+          </div>
+        </div>
+        <div class="form-grid form-grid--2" style="padding:0;">
+          <div class="field">
+            <label class="field__label" for="cp_sort">Sıralama</label>
+            <input id="cp_sort" type="number" class="input" value="${esc(page?.sort_order ?? nextOrder)}" />
+          </div>
+          <div class="field">
+            <label class="field__label">Durum</label>
+            <label style="display:inline-flex;align-items:center;gap:10px;padding-top:6px;cursor:pointer;">
+              <span class="switch">
+                <input id="cp_active" type="checkbox" ${!isEdit || page.is_active ? 'checked' : ''} />
+                <span class="switch__slider"></span>
+              </span>
+              <span>Sitede Göster</span>
+            </label>
+          </div>
+        </div>
+        ${
+          !isEdit
+            ? `
+              <div class="form-grid form-grid--2" style="padding:0;">
+                <div class="field">
+                  <label class="field__label" for="cp_hero_tag">Hero Üst Etiket</label>
+                  <input id="cp_hero_tag" type="text" class="input" placeholder="örn: Kurumsal • Kalite Güvence" />
+                </div>
+                <div class="field">
+                  <label class="field__label" for="cp_hero_title">Sayfa Ana Başlığı</label>
+                  <input id="cp_hero_title" type="text" class="input" placeholder="örn: Kalite Politikamız" />
+                </div>
+              </div>
+              <div class="field">
+                <label class="field__label" for="cp_hero_desc">Hero Kısa Açıklaması</label>
+                <textarea id="cp_hero_desc" rows="2" class="textarea" placeholder="Üst koyu banner alanında görünecek özet..."></textarea>
+              </div>
+              <div class="field">
+                <label class="field__label" for="cp_body">Sayfa İçerik Paragrafları (Paragraflar arası boş satır bırakın)</label>
+                <textarea id="cp_body" rows="4" class="textarea" placeholder="Detaylı sayfa metnini buraya yazın. Kaydettikten sonra alt sekmeden bilgi kartları da ekleyebilirsiniz."></textarea>
+              </div>
+            `
+            : `<p class="panel__desc" style="margin:0;">${
+                isBuiltin
+                  ? 'Bu yerleşik bir kurumsal sayfadır; buton adını, sırasını ve sitede görünürlüğünü buradan değiştirebilirsiniz.'
+                  : 'Sayfa metinlerini ve bilgi kartlarını alttaki özel sayfa editöründen düzenleyebilirsiniz.'
+              }</p>`
+        }
+        <div class="modal-actions">
+          <button type="button" class="btn btn--secondary" id="cp_cancel">İptal</button>
+          <button type="submit" class="btn btn--primary" id="cp_save">
+            <span class="btn__text">${isEdit ? 'Güncelle' : 'Buton & Sayfa Oluştur'}</span>
+          </button>
+        </div>
+      </form>
+    `
+  );
+
+  body.querySelector('#cp_cancel').addEventListener('click', closeModal);
+  const saveBtn = body.querySelector('#cp_save');
+
+  body.querySelector('#corpPageCreateModalForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    setButtonLoading(saveBtn, true, 'Kaydediliyor...');
+    try {
+      if (isEdit) {
+        const payload = {
+          button_label: body.querySelector('#cp_label').value.trim(),
+          sort_order: Number(body.querySelector('#cp_sort').value) || 0,
+          is_active: body.querySelector('#cp_active').checked ? 1 : 0,
+        };
+        await api.put(`/api/admin/corporate/pages/${encodeURIComponent(page.page_key)}`, payload);
+        showToast('Kurumsal buton ayarları güncellendi.', 'success');
+        closeModal();
+        await refreshPagesOnly();
+      } else {
+        const label = body.querySelector('#cp_label').value.trim();
+        const payload = {
+          button_label: label,
+          page_key: body.querySelector('#cp_slug').value.trim() || undefined,
+          sort_order: Number(body.querySelector('#cp_sort').value) || nextOrder,
+          is_active: body.querySelector('#cp_active').checked ? 1 : 0,
+          hero_tag: body.querySelector('#cp_hero_tag').value.trim(),
+          hero_title: body.querySelector('#cp_hero_title').value.trim() || label,
+          hero_desc: body.querySelector('#cp_hero_desc').value.trim(),
+          section_tag: label,
+          section_title: body.querySelector('#cp_hero_title').value.trim() || label,
+          body_content: body.querySelector('#cp_body').value.trim(),
+          cards: [],
+        };
+        const res = await api.post('/api/admin/corporate/pages', payload);
+        showToast('Yeni kurumsal buton ve sayfa oluşturuldu.', 'success');
+        closeModal();
+        if (res.page?.page_key) {
+          corpState.activeSubtab = res.page.page_key;
+        }
+        await refreshPagesOnly();
+      }
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      setButtonLoading(saveBtn, false);
+    }
   });
 }
 
@@ -55,19 +381,6 @@ export async function loadCorporateTab(preferredSubtab) {
   if (preferredSubtab) {
     corpState.activeSubtab = preferredSubtab;
   }
-
-  if (!corpState.initialized) {
-    corpState.initialized = true;
-    document.querySelectorAll('#corpSubtabsBar .subtab-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        corpState.activeSubtab = btn.dataset.subtab;
-        renderSubtabNav();
-        renderActiveSubtab();
-      });
-    });
-  }
-
-  renderSubtabNav();
 
   const container = document.getElementById('corpSubtabContent');
   if (container) {
@@ -83,11 +396,18 @@ export async function loadCorporateTab(preferredSubtab) {
   ]);
 
   corpState.pages = pagesRes.pages || {};
+  corpState.pagesList = pagesRes.pages_list || Object.values(corpState.pages);
   corpState.team = teamRes.items || [];
   corpState.companies = compRes.items || [];
   corpState.awards = awardRes.items || [];
   corpState.faqs = faqRes.items || [];
 
+  if (!corpState.pages[corpState.activeSubtab] && corpState.pagesList.length > 0) {
+    corpState.activeSubtab = corpState.pagesList[0].page_key;
+  }
+
+  renderButtonsManager();
+  renderSubtabNav();
   renderActiveSubtab();
 }
 
@@ -115,8 +435,213 @@ function renderActiveSubtab() {
       renderFaqsSubtab(container);
       break;
     default:
-      renderFirmaProfili(container);
+      renderCustomPageEditor(container, corpState.activeSubtab);
   }
+}
+
+// =============================================================================
+// ÖZEL KURUMSAL SAYFA EDİTÖRÜ (page_type === 'custom')
+// =============================================================================
+function renderCustomPageEditor(container, pageKey) {
+  const p = getPage(pageKey);
+  const cards = Array.isArray(p.cards) ? p.cards : [];
+
+  const cardsHtml = cards
+    .map(
+      (card) => `
+        <div class="repeater-card" data-custom-card-row>
+          <div class="form-grid form-grid--2" style="padding:0;">
+            <div class="field">
+              <label class="field__label">Üst Rozet (Opsiyonel)</label>
+              <input type="text" class="input" data-cc-badge value="${esc(card.badge || '')}" placeholder="örn: 01 • Standart" />
+            </div>
+            <div class="field">
+              <label class="field__label">Kart Başlığı</label>
+              <input type="text" class="input" data-cc-title value="${esc(card.title || '')}" placeholder="Bilgi kartı başlığı" />
+            </div>
+            <div class="field field--full">
+              <label class="field__label">Açıklama</label>
+              <textarea rows="2" class="textarea" data-cc-desc>${esc(card.desc || '')}</textarea>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;margin-top:8px;">
+            <button type="button" class="btn btn--danger-soft btn--sm" data-remove-row>Kartı Kaldır</button>
+          </div>
+        </div>
+      `
+    )
+    .join('');
+
+  container.innerHTML = `
+    <form id="customCorpPageForm" class="settings-layout">
+      <div class="panel">
+        <div class="panel__header">
+          <div>
+            <h2 class="panel__title">Özel Sayfa — ${esc(p.button_label)}</h2>
+            <p class="panel__desc">
+              Canlı adres: <a href="${esc(p.url || `/kurumsal/${p.page_key}`)}" target="_blank" rel="noopener" style="text-decoration:underline;">${esc(p.url || `/kurumsal/${p.page_key}`)}</a>
+            </p>
+          </div>
+          <button type="button" id="deleteCustomPageInlineBtn" class="btn btn--danger-soft btn--sm">Sayfayı Sil</button>
+        </div>
+
+        <div class="form-grid form-grid--2">
+          <div class="field">
+            <label class="field__label">Buton Metni *</label>
+            <input name="button_label" type="text" class="input" value="${esc(p.button_label)}" required />
+          </div>
+          <div class="field">
+            <label class="field__label">Sıralama</label>
+            <input name="sort_order" type="number" class="input" value="${esc(p.sort_order)}" />
+          </div>
+          <div class="field">
+            <label class="field__label">Hero Üst Etiket</label>
+            <input name="hero_tag" type="text" class="input" value="${esc(p.hero_tag)}" />
+          </div>
+          <div class="field">
+            <label class="field__label">Hero Ana Başlık</label>
+            <input name="hero_title" type="text" class="input" value="${esc(p.hero_title)}" />
+          </div>
+          <div class="field field--full">
+            <label class="field__label">Hero Açıklama</label>
+            <textarea name="hero_desc" rows="2" class="textarea">${esc(p.hero_desc)}</textarea>
+          </div>
+          <div class="field">
+            <label class="field__label">Bölüm Üst Etiket</label>
+            <input name="section_tag" type="text" class="input" value="${esc(p.section_tag)}" />
+          </div>
+          <div class="field">
+            <label class="field__label">Bölüm Ana Başlık</label>
+            <input name="section_title" type="text" class="input" value="${esc(p.section_title)}" />
+          </div>
+          <div class="field field--full">
+            <label class="field__label">Sayfa İçerik Paragrafları (Paragraflar arası boş satır bırakın)</label>
+            <textarea name="body_content" rows="6" class="textarea">${esc(p.body_content || p.section_intro || '')}</textarea>
+          </div>
+          <div class="field field--full">
+            <label style="display:inline-flex;align-items:center;gap:10px;cursor:pointer;">
+              <span class="switch">
+                <input name="is_active" type="checkbox" ${p.is_active ? 'checked' : ''} />
+                <span class="switch__slider"></span>
+              </span>
+              <span>Sitede Aktif Göster (Menü, Footer ve Kurumsal Buton Çubuğunda)</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel__header">
+          <div>
+            <h2 class="panel__title">Opsiyonel Bilgi Kartları</h2>
+            <p class="panel__desc">Sayfa içeriğinin altında 3'lü/2'li kurumsal kart gridi olarak gösterilir.</p>
+          </div>
+          <button type="button" id="addCustomCardBtn" class="btn btn--secondary btn--sm">+ Bilgi Kartı Ekle</button>
+        </div>
+        <div id="customCardsList" class="repeater-list">
+          ${cardsHtml || '<div class="table-empty" data-empty-cards>Henüz bilgi kartı eklenmedi. İsterseniz yukarıdan ekleyebilirsiniz.</div>'}
+        </div>
+      </div>
+
+      <div class="settings-footer">
+        <button type="submit" id="saveCustomCorpPageBtn" class="btn btn--primary btn--lg">
+          <span class="btn__text">Özel Sayfayı Kaydet</span>
+        </button>
+      </div>
+    </form>
+  `;
+
+  const cardsList = container.querySelector('#customCardsList');
+  const wireRemovers = () => {
+    cardsList.querySelectorAll('[data-remove-row]').forEach((btn) => {
+      if (btn.dataset.wired) return;
+      btn.dataset.wired = '1';
+      btn.addEventListener('click', () => {
+        btn.closest('[data-custom-card-row]')?.remove();
+      });
+    });
+  };
+  wireRemovers();
+
+  container.querySelector('#addCustomCardBtn').addEventListener('click', () => {
+    cardsList.querySelector('[data-empty-cards]')?.remove();
+    cardsList.insertAdjacentHTML(
+      'beforeend',
+      `
+        <div class="repeater-card" data-custom-card-row>
+          <div class="form-grid form-grid--2" style="padding:0;">
+            <div class="field">
+              <label class="field__label">Üst Rozet (Opsiyonel)</label>
+              <input type="text" class="input" data-cc-badge placeholder="örn: 01 • Standart" />
+            </div>
+            <div class="field">
+              <label class="field__label">Kart Başlığı</label>
+              <input type="text" class="input" data-cc-title placeholder="Bilgi kartı başlığı" />
+            </div>
+            <div class="field field--full">
+              <label class="field__label">Açıklama</label>
+              <textarea rows="2" class="textarea" data-cc-desc></textarea>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;margin-top:8px;">
+            <button type="button" class="btn btn--danger-soft btn--sm" data-remove-row>Kartı Kaldır</button>
+          </div>
+        </div>
+      `
+    );
+    wireRemovers();
+  });
+
+  container.querySelector('#deleteCustomPageInlineBtn').addEventListener('click', async () => {
+    const ok = await confirmAction(`"${p.button_label}" özel sayfasını silmek istiyor musunuz?`);
+    if (!ok) return;
+    try {
+      await api.del(`/api/admin/corporate/pages/${encodeURIComponent(pageKey)}`);
+      showToast('Özel kurumsal sayfa silindi.', 'success');
+      corpState.activeSubtab = 'firma-profili';
+      await refreshPagesOnly();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+
+  const form = container.querySelector('#customCorpPageForm');
+  const saveBtn = container.querySelector('#saveCustomCorpPageBtn');
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    const nextCards = Array.from(cardsList.querySelectorAll('[data-custom-card-row]'))
+      .map((row) => ({
+        badge: row.querySelector('[data-cc-badge]').value.trim(),
+        title: row.querySelector('[data-cc-title]').value.trim(),
+        desc: row.querySelector('[data-cc-desc]').value.trim(),
+      }))
+      .filter((c) => c.title || c.desc);
+
+    const payload = {
+      button_label: String(fd.get('button_label') || '').trim(),
+      sort_order: Number(fd.get('sort_order')) || 0,
+      is_active: form.querySelector('input[name="is_active"]').checked ? 1 : 0,
+      hero_tag: String(fd.get('hero_tag') || '').trim(),
+      hero_title: String(fd.get('hero_title') || '').trim(),
+      hero_desc: String(fd.get('hero_desc') || '').trim(),
+      section_tag: String(fd.get('section_tag') || '').trim(),
+      section_title: String(fd.get('section_title') || '').trim(),
+      body_content: String(fd.get('body_content') || '').trim(),
+      cards: nextCards,
+    };
+
+    setButtonLoading(saveBtn, true, 'Kaydediliyor...');
+    try {
+      await api.put(`/api/admin/corporate/pages/${encodeURIComponent(pageKey)}`, payload);
+      showToast('Özel kurumsal sayfa kaydedildi.', 'success');
+      await refreshPagesOnly();
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      setButtonLoading(saveBtn, false);
+    }
+  });
 }
 
 // =============================================================================

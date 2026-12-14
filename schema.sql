@@ -77,15 +77,21 @@ CREATE TABLE IF NOT EXISTS sync_logs (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
--- 8. Kurumsal Tekil Sayfa Metinleri (Firma Profili, Misyon & Vizyon ve sayfa başlıkları)
+-- 8. Kurumsal Sayfalar & Dinamik Butonlar (Yerleşik 6 sayfa + Admin tarafından eklenen özel sayfalar)
 CREATE TABLE IF NOT EXISTS corporate_pages (
   page_key TEXT PRIMARY KEY,
+  button_label TEXT NOT NULL DEFAULT '',
+  page_type TEXT NOT NULL DEFAULT 'custom' CHECK (page_type IN ('builtin', 'custom')),
+  is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+  sort_order INTEGER NOT NULL DEFAULT 0,
   hero_tag TEXT NOT NULL DEFAULT '',
   hero_title TEXT NOT NULL DEFAULT '',
   hero_desc TEXT NOT NULL DEFAULT '',
   section_tag TEXT NOT NULL DEFAULT '',
   section_title TEXT NOT NULL DEFAULT '',
   section_intro TEXT NOT NULL DEFAULT '',
+  body_content TEXT NOT NULL DEFAULT '',
+  cards_json TEXT NOT NULL DEFAULT '[]',
   content_json TEXT NOT NULL DEFAULT '{}',
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -162,6 +168,9 @@ CREATE INDEX IF NOT EXISTS idx_client_references_active_sort
 
 CREATE INDEX IF NOT EXISTS idx_sync_logs_created_at
   ON sync_logs (created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_corporate_pages_active_sort
+  ON corporate_pages (is_active, sort_order, page_key);
 
 CREATE INDEX IF NOT EXISTS idx_team_members_active_sort
   ON team_members (is_active, sort_order, id);

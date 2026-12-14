@@ -176,6 +176,7 @@
     if (!cache.corporate) {
       cache.corporate = apiGet('/api/corporate')
         .then((d) => ({
+          pages_list: Array.isArray(d.pages_list) ? d.pages_list : [],
           pages: d.pages || {},
           team_members: d.team_members || [],
           group_companies: d.group_companies || [],
@@ -185,6 +186,16 @@
         .catch(() => null);
     }
     return cache.corporate;
+  }
+
+  async function fetchCorporatePage(slug) {
+    if (!slug) return null;
+    try {
+      const data = await apiGet(`/api/corporate/${encodeURIComponent(slug)}`);
+      return data.page || null;
+    } catch {
+      return null;
+    }
   }
 
   async function fetchProducts(params = {}) {
@@ -570,7 +581,7 @@
       ul.innerHTML = navCats
         .map(
           (cat) =>
-            `<li><a href="kategori.html?cat=${encodeURIComponent(cat.slug)}" class="nav-dropdown__link"><span class="nav-dropdown__bullet"></span><span>${esc(cat.name)}</span></a></li>`
+            `<li><a href="/kategori.html?cat=${encodeURIComponent(cat.slug)}" class="nav-dropdown__link"><span class="nav-dropdown__bullet"></span><span>${esc(cat.name)}</span></a></li>`
         )
         .join('');
     });
@@ -585,7 +596,7 @@
         group.querySelectorAll('a').forEach((a) => a.remove());
         navCats.forEach((cat) => {
           const a = document.createElement('a');
-          a.href = `kategori.html?cat=${encodeURIComponent(cat.slug)}`;
+          a.href = `/kategori.html?cat=${encodeURIComponent(cat.slug)}`;
           a.className = 'mobile-nav-link';
           a.textContent = cat.name;
           group.appendChild(a);
@@ -594,7 +605,7 @@
         group.querySelectorAll('a').forEach((a) => a.remove());
         sectors.forEach((sec) => {
           const a = document.createElement('a');
-          a.href = `kategori.html?sector=${encodeURIComponent(sec.slug)}`;
+          a.href = `/kategori.html?sector=${encodeURIComponent(sec.slug)}`;
           a.className = 'mobile-nav-link';
           a.textContent = sec.name;
           group.appendChild(a);
@@ -607,7 +618,7 @@
       ul.innerHTML = sectors
         .map(
           (sec) =>
-            `<li><a href="kategori.html?sector=${encodeURIComponent(sec.slug)}" class="nav-dropdown__link"><span class="nav-dropdown__bullet"></span><span>${esc(sec.name)}</span></a></li>`
+            `<li><a href="/kategori.html?sector=${encodeURIComponent(sec.slug)}" class="nav-dropdown__link"><span class="nav-dropdown__bullet"></span><span>${esc(sec.name)}</span></a></li>`
         )
         .join('');
     });
@@ -621,14 +632,14 @@
 
       if (t === 'Ana Kategoriler') {
         const promoLinkHtml =
-          '<li><a href="promosyon.html">Promosyon Ürünleri <span class="badge" style="background: var(--color-kraft-brown); color: #fff; padding: 2px 7px; border-radius: 99px; font-size: 0.68rem; margin-left: 4px;">Yeni</span></a></li>';
+          '<li><a href="/promosyon.html">Promosyon Ürünleri <span class="badge" style="background: var(--color-kraft-brown); color: #fff; padding: 2px 7px; border-radius: 99px; font-size: 0.68rem; margin-left: 4px;">Yeni</span></a></li>';
         ul.innerHTML =
           navCats
-            .map((cat) => `<li><a href="kategori.html?cat=${encodeURIComponent(cat.slug)}">${esc(cat.name)}</a></li>`)
+            .map((cat) => `<li><a href="/kategori.html?cat=${encodeURIComponent(cat.slug)}">${esc(cat.name)}</a></li>`)
             .join('') + promoLinkHtml;
       } else if (t === 'Sektörel Çözümler') {
         ul.innerHTML = sectors
-          .map((sec) => `<li><a href="kategori.html?sector=${encodeURIComponent(sec.slug)}">${esc(sec.name)}</a></li>`)
+          .map((sec) => `<li><a href="/kategori.html?sector=${encodeURIComponent(sec.slug)}">${esc(sec.name)}</a></li>`)
           .join('');
       }
     });
@@ -807,14 +818,190 @@
       .join('');
   }
 
-  function applyCorporate(data) {
+  function getCurrentCustomCorpSlug() {
+    const qs = new URLSearchParams(window.location.search);
+    const fromQuery = (qs.get('sayfa') || qs.get('slug') || '').trim().toLowerCase();
+    if (fromQuery) return fromQuery;
+    const m = window.location.pathname.match(/^\/kurumsal\/([^/?#]+)/i);
+    return m ? decodeURIComponent(m[1]).trim().toLowerCase() : '';
+  }
+
+  function applyCorporateNavigation(pagesList) {
+    if (!Array.isArray(pagesList) || pagesList.length === 0) return;
+
+    const mainEl = document.querySelector('[data-corp-page]');
+    const currentCorpAttr = mainEl ? mainEl.getAttribute('data-corp-page') : '';
+    const activeSlug = currentCorpAttr === 'custom' ? getCurrentCustomCorpSlug() : currentCorpAttr;
+
+    // 1. Header Kurumsal Açılır Menüsü (tüm sayfalarda)
+    document.querySelectorAll('.nav-dropdown[aria-label="Kurumsal Alt Menüsü"] .nav-dropdown__list').forEach((ul) => {
+      ul.innerHTML = pagesList
+        .map(
+          (p) =>
+            `<li><a href="${esc(p.url)}" class="nav-dropdown__link"><span class="nav-dropdown__bullet"></span><span>${esc(p.button_label)}</span></a></li>`
+        )
+        .join('');
+    });
+
+    // 2. Mobil Menü "Kurumsal & Bilgi"
+    document.querySelectorAll('.mobile-nav-group').forEach((group) => {
+      const heading = group.querySelector('.mobile-nav-heading');
+      if (!heading || !heading.textContent.includes('Kurumsal')) return;
+      group.querySelectorAll('a').forEach((a) => a.remove());
+
+      const promoA = document.createElement('a');
+      promoA.href = '/promosyon.html';
+      promoA.className = 'mobile-nav-link';
+      promoA.innerHTML =
+        'Promosyon Ürünleri <span class="badge" style="background: var(--color-kraft-brown); color: #fff; padding: 2px 7px; border-radius: 99px; font-size: 0.7rem;">Yeni</span>';
+      group.appendChild(promoA);
+
+      pagesList.forEach((p) => {
+        const a = document.createElement('a');
+        a.href = p.url;
+        a.className = 'mobile-nav-link';
+        a.textContent = p.button_label;
+        group.appendChild(a);
+      });
+
+      [
+        { href: '/referanslarimiz.html', label: 'Referanslarımız' },
+        { href: '/iletisim.html', label: 'İletişim' },
+      ].forEach((fixed) => {
+        const a = document.createElement('a');
+        a.href = fixed.href;
+        a.className = 'mobile-nav-link';
+        a.textContent = fixed.label;
+        group.appendChild(a);
+      });
+    });
+
+    // 3. Footer "Kurumsal" Sütunu
+    document.querySelectorAll('.footer-col').forEach((col) => {
+      const title = col.querySelector('.footer-col__title');
+      const ul = col.querySelector('.footer-links');
+      if (!title || !ul || title.textContent.trim() !== 'Kurumsal') return;
+      ul.innerHTML =
+        pagesList.map((p) => `<li><a href="${esc(p.url)}">${esc(p.button_label)}</a></li>`).join('') +
+        '<li><a href="/referanslarimiz.html">Referanslarımız</a></li>' +
+        '<li><a href="/iletisim.html">İletişim</a></li>';
+    });
+
+    // 4. Kurumsal Sayfalardaki Hızlı Geçiş Buton Çubuğu (.corp-quick-nav)
+    document.querySelectorAll('.corp-quick-nav').forEach((nav) => {
+      nav.innerHTML = pagesList
+        .map((p) => {
+          const isActive = activeSlug && p.page_key === activeSlug;
+          return `<a href="${esc(p.url)}" class="corp-quick-nav__link${isActive ? ' active' : ''}">${esc(p.button_label)}</a>`;
+        })
+        .join('');
+    });
+  }
+
+  async function applyCustomCorporatePage(data) {
+    const mainEl = document.querySelector('[data-corp-page="custom"]');
+    if (!mainEl) return;
+
+    const slug = getCurrentCustomCorpSlug();
+    let page = (data && data.pages && data.pages[slug]) || null;
+    if (!page && slug) {
+      page = await fetchCorporatePage(slug);
+    }
+
+    const bcEl = mainEl.querySelector('[data-corp-breadcrumb-current]');
+    const heroTagEl = mainEl.querySelector('[data-corp-custom-hero-tag]');
+    const heroTitleEl = mainEl.querySelector('[data-corp-custom-hero-title]');
+    const heroDescEl = mainEl.querySelector('[data-corp-custom-hero-desc]');
+    const secTagEl = mainEl.querySelector('[data-corp-custom-section-tag]');
+    const secTitleEl = mainEl.querySelector('[data-corp-custom-section-title]');
+    const bodyEl = mainEl.querySelector('[data-corp-custom-body]');
+    const cardsEl = mainEl.querySelector('[data-corp-custom-cards]');
+
+    if (!page) {
+      document.title = 'Sayfa Bulunamadı | Nova Pak Çanta Promosyon';
+      if (bcEl) bcEl.textContent = 'Bulunamadı';
+      if (heroTagEl) heroTagEl.textContent = 'Kurumsal';
+      if (heroTitleEl) heroTitleEl.innerHTML = 'Sayfa <span>Bulunamadı</span>';
+      if (heroDescEl) heroDescEl.textContent = 'Aradığınız kurumsal sayfa kaldırılmış veya pasife alınmış olabilir.';
+      if (secTagEl) secTagEl.textContent = 'Bilgilendirme';
+      if (secTitleEl) secTitleEl.innerHTML = 'Diğer Kurumsal <span>Sayfalarımız</span>';
+      if (bodyEl) {
+        bodyEl.innerHTML =
+          '<p class="corp-block__text">Yukarıdaki kurumsal menüden aktif sayfalarımıza geçebilir veya ana kurumsal sayfamızı inceleyebilirsiniz.</p><div style="margin-top:20px;"><a href="/kurumsal.html" class="btn btn--primary">Kurumsal Sayfasına Dön</a></div>';
+      }
+      if (cardsEl) cardsEl.style.display = 'none';
+      return;
+    }
+
+    const pageTitle = page.hero_title || page.button_label || 'Kurumsal';
+    document.title = `${pageTitle} | Nova Pak Çanta Promosyon`;
+    if (bcEl) bcEl.textContent = page.button_label || pageTitle;
+    if (heroTagEl) heroTagEl.textContent = page.hero_tag || `Kurumsal • ${page.button_label}`;
+    if (heroTitleEl) heroTitleEl.innerHTML = formatCorpHeading(pageTitle);
+    if (heroDescEl) {
+      heroDescEl.textContent = page.hero_desc || '';
+      heroDescEl.style.display = page.hero_desc ? '' : 'none';
+    }
+    if (secTagEl) secTagEl.textContent = page.section_tag || page.button_label || 'Kurumsal';
+    if (secTitleEl) secTitleEl.innerHTML = formatCorpHeading(page.section_title || pageTitle);
+
+    const rawBody = page.body_content || page.section_intro || '';
+    if (bodyEl) {
+      bodyEl.innerHTML = rawBody
+        ? renderParagraphsHtml(rawBody)
+        : '<p class="corp-block__text">Bu sayfa için detaylı içerik yakında eklenecektir.</p>';
+    }
+
+    const cards = Array.isArray(page.cards) ? page.cards : [];
+    if (cardsEl) {
+      if (cards.length > 0) {
+        cardsEl.classList.remove('corp-cards-grid--2', 'corp-cards-grid--3');
+        cardsEl.classList.add(cards.length === 2 ? 'corp-cards-grid--2' : 'corp-cards-grid--3');
+        cardsEl.style.display = '';
+        cardsEl.innerHTML = cards
+          .map(
+            (card) => `
+              <div class="corp-card">
+                ${card.badge ? `<span class="corp-card__badge">${esc(card.badge)}</span>` : ''}
+                <h3 class="corp-card__title">${esc(card.title || '')}</h3>
+                <p class="corp-card__desc">${esc(card.desc || '')}</p>
+              </div>
+            `
+          )
+          .join('');
+      } else {
+        cardsEl.style.display = 'none';
+      }
+    }
+  }
+
+  async function applyCorporate(data) {
     if (!data) return;
+
+    // Tüm sayfalarda header, footer, mobil menü ve kurumsal buton çubuğunu güncelle
+    applyCorporateNavigation(data.pages_list || []);
+
     const mainEl = document.querySelector('[data-corp-page]');
     if (!mainEl) return;
 
     const pageKey = mainEl.getAttribute('data-corp-page');
+    if (pageKey === 'custom') {
+      await applyCustomCorporatePage(data);
+      return;
+    }
+
     const pages = data.pages || {};
     const page = pages[pageKey];
+
+    // kurumsal.html genel özet sayfasında pasife alınan yerleşik bölümleri gizle
+    if (pageKey === 'kurumsal') {
+      ['firma-profili', 'yonetim-ve-ekibimiz', 'grup-sirketleri', 'misyon-ve-vizyon', 'sponsorluklar-ve-oduller', 'sss'].forEach(
+        (key) => {
+          const art = document.getElementById(key);
+          if (art) art.style.display = pages[key] ? '' : 'none';
+        }
+      );
+    }
 
     // Tekil kurumsal sayfa hero ve bölüm başlıkları
     if (page && pageKey !== 'kurumsal') {
@@ -1025,6 +1212,7 @@
     fetchProducts,
     fetchReferences,
     fetchCorporate,
+    fetchCorporatePage,
     buildPriceHtml,
     buildStockBadgeHtml,
     buildWhatsAppQuoteUrl,
@@ -1039,14 +1227,11 @@
       Promise.all([fetchCategories(), fetchSectors()]).then(([cats, secs]) => {
         applyDynamicNavigation(cats, secs);
       }),
+      fetchCorporate().then(applyCorporate),
     ];
 
     if (document.getElementById('cmsReferanslarGrid')) {
       tasks.push(fetchReferences().then(applyReferences));
-    }
-
-    if (document.querySelector('[data-corp-page]')) {
-      tasks.push(fetchCorporate().then(applyCorporate));
     }
 
     await Promise.all(tasks);

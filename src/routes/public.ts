@@ -360,16 +360,59 @@ function parseCorporateJson(raw: string): Record<string, unknown> {
   return {};
 }
 
+function parseCorporateCards(raw: string): Array<{ badge: string; title: string; desc: string }> {
+  try {
+    const parsed = JSON.parse(raw || '[]');
+    if (Array.isArray(parsed)) {
+      return parsed
+        .filter((item) => item && typeof item === 'object')
+        .map((item) => ({
+          badge: String((item as Record<string, unknown>).badge ?? '').trim(),
+          title: String((item as Record<string, unknown>).title ?? '').trim(),
+          desc: String((item as Record<string, unknown>).desc ?? '').trim(),
+        }))
+        .filter((item) => item.title || item.desc);
+    }
+  } catch {
+    // Bozuk JSON durumunda boş dizi dön
+  }
+  return [];
+}
+
+function mapCorporatePageDto(row: CorporatePageRow) {
+  const url = row.page_type === 'builtin' ? `/${row.page_key}.html` : `/kurumsal/${row.page_key}`;
+  return {
+    page_key: row.page_key,
+    button_label: row.button_label || row.hero_title || row.page_key,
+    page_type: row.page_type,
+    is_active: row.is_active,
+    sort_order: row.sort_order,
+    url,
+    hero_tag: row.hero_tag,
+    hero_title: row.hero_title,
+    hero_desc: row.hero_desc,
+    section_tag: row.section_tag,
+    section_title: row.section_title,
+    section_intro: row.section_intro,
+    body_content: row.body_content,
+    cards: parseCorporateCards(row.cards_json),
+    content: parseCorporateJson(row.content_json),
+    updated_at: row.updated_at,
+  };
+}
+
 /**
  * GET /api/corporate
- * Tüm 6 kurumsal sayfanın başlık/metin içeriklerini ve aktif liste kayıtlarını tek istekte döndürür.
+ * Yalnızca aktif (is_active = 1) kurumsal sayfaları sort_order sırasıyla ve aktif liste kayıtlarıyla döndürür.
  */
 publicRoutes.get('/corporate', async (c) => {
   const [pagesRes, teamRes, companiesRes, awardsRes, faqsRes] = await Promise.all([
     c.env.DB.prepare(
-      `SELECT page_key, hero_tag, hero_title, hero_desc, section_tag, section_title, section_intro, content_json, updated_at
+      `SELECT page_key, button_label, page_type, is_active, sort_order, hero_tag, hero_title, hero_desc,
+              section_tag, section_title, section_intro, body_content, cards_json, content_json, updated_at
        FROM corporate_pages
-       ORDER BY page_key ASC`
+       WHERE is_active = 1
+       ORDER BY sort_order ASC, page_key ASC`
     ).all<CorporatePageRow>(),
     c.env.DB.prepare(
       `SELECT id, name, role, bio, photo_url, card_group, sort_order
@@ -397,27 +440,48 @@ publicRoutes.get('/corporate', async (c) => {
     ).all<Omit<FaqRow, 'is_active'>>(),
   ]);
 
-  const pages: Record<string, Record<string, unknown>> = {};
-  for (const row of pagesRes.results || []) {
-    pages[row.page_key] = {
-      page_key: row.page_key,
-      hero_tag: row.hero_tag,
-      hero_title: row.hero_title,
-      hero_desc: row.hero_desc,
-      section_tag: row.section_tag,
-      section_title: row.section_title,
-      section_intro: row.section_intro,
-      content: parseCorporateJson(row.content_json),
-      updated_at: row.updated_at,
-    };
+  const pagesList = (pagesRes.results || []).map(mapCorporatePageDto);
+  const pages: Record<string, ReturnType<typeof mapCorporatePageDto>> = {};
+  for (const dto of pagesList) {
+    pages[dto.page_key] = dto;
   }
 
   return c.json({
     ok: true,
+    pages_list: pagesList,
     pages,
     team_members: teamRes.results || [],
     group_companies: companiesRes.results || [],
     awards_sponsorships: awardsRes.results || [],
     faqs: faqsRes.results || [],
+  });
+});
+
+/**
+ * GET /api/corporate/:slug
+ * Slug üzerinden tekil aktif kurumsal sayfa verisini döndürür.
+ */
+publicRoutes.get('/corporate/:slug', async (c) => {
+  const slug = (c.req.param('slug') || '').trim().toLowerCase();
+  if (!slug) {
+    return c.json({ ok: false, error: 'Geçersiz sayfa anahtarı.' }, 400);
+  }
+
+  const row = await c.env.DB.prepare(
+    `SELECT page_key, button_label, page_type, is_active, sort_order, hero_tag, hero_title, hero_desc,
+            section_tag, section_title, section_intro, body_content, cards_json, content_json, updated_at
+     FROM corporate_pages
+     WHERE page_key = ? AND is_active = 1`
+  )
+    .bind(slug)
+    .first<CorporatePageRow>();
+
+  if (!row) {
+    return c.json({ ok: false, error: 'Kurumsal sayfa bulunamadı.' }, 404);
+  }
+
+  return c.json({
+    ok: true,
+    page: mapCorporatePageDto(row),
   });
 });
