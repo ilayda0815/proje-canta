@@ -7881,17 +7881,47 @@ button {
   object-fit: cover;
 }
 
-.ref-card__logo-wrap {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  height: 56px;
-  margin-bottom: 18px;
+#cmsReferanslarGrid {
+  align-items: stretch;
 }
 
-.ref-card__logo {
-  max-height: 52px;
-  max-width: 170px;
-  width: auto;
+#cmsReferanslarGrid .pillar-card,
+.ref-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  isolation: isolate;
+}
+
+.ref-card__content,
+#cmsReferanslarGrid .pillar-card > :not(.ref-card__watermark) {
+  position: relative;
+  z-index: 1;
+}
+
+.ref-card__watermark {
+  position: absolute;
+  right: -15px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 210px;
+  height: 210px;
+  max-width: none;
   object-fit: contain;
+  opacity: 0.12;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+}
+
+@media (max-width: 768px) {
+  .ref-card__watermark {
+    width: 150px;
+    height: 150px;
+    right: -10px;
+    opacity: 0.10;
+  }
 }

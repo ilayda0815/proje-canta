@@ -441,21 +441,23 @@
         let tagLabel = `${num} • Kurumsal Referans`;
         let titleText = firmaAdi;
         const dashSplit = firmaAdi.split(/\s+[—–-]\s+/);
-        if (dashSplit.length >= 2 && !logoUrl) {
+        if (dashSplit.length >= 2) {
           tagLabel = `${num} • ${dashSplit[0].trim()}`;
           titleText = dashSplit.slice(1).join(' — ').trim();
         }
 
-        const logoHtml = logoUrl
-          ? `<div class="ref-card__logo-wrap"><img src="${esc(logoUrl)}" alt="${esc(firmaAdi)}" class="ref-card__logo" loading="lazy" decoding="async" /></div>`
+        const watermarkHtml = logoUrl
+          ? `<img src="${esc(logoUrl)}" alt="" aria-hidden="true" class="ref-card__watermark" loading="lazy" decoding="async" />`
           : '';
 
         return `
-          <div class="pillar-card reveal is-visible">
-            ${logoHtml}
-            <span class="section-tag">${esc(tagLabel)}</span>
-            <h3 class="pillar-card__title">${esc(titleText)}</h3>
-            <p class="pillar-card__desc">${esc(aciklama)}</p>
+          <div class="pillar-card ref-card${logoUrl ? ' ref-card--has-logo' : ''} reveal is-visible">
+            ${watermarkHtml}
+            <div class="ref-card__content">
+              <span class="section-tag">${esc(tagLabel)}</span>
+              <h3 class="pillar-card__title">${esc(titleText)}</h3>
+              <p class="pillar-card__desc">${esc(aciklama)}</p>
+            </div>
           </div>
         `;
       })
