@@ -562,6 +562,30 @@
       }
     }
 
+    // İstatistik Kartları (500+, 250K+, Tamamen Özel, %99.4)
+    document.querySelectorAll('[data-stat-card]').forEach((card) => {
+      const idx = card.getAttribute('data-stat-card');
+      if (!idx) return;
+      const mainVal = settings[`stat_${idx}_main`];
+      const accentVal = settings[`stat_${idx}_accent`];
+      const labelVal = settings[`stat_${idx}_label`];
+
+      const numEl = card.querySelector('[data-stat-num]');
+      if (numEl && (mainVal !== undefined || accentVal !== undefined)) {
+        const m = String(mainVal ?? '').trim();
+        const a = String(accentVal ?? '').trim();
+        if (m || a) {
+          const needsSpace = m && a && /^[\p{L}\p{N}]/u.test(a);
+          numEl.innerHTML = `${esc(m)}${a ? `<span>${needsSpace ? ' ' : ''}${esc(a)}</span>` : ''}`;
+        }
+      }
+
+      const labelEl = card.querySelector('[data-stat-label]');
+      if (labelEl && labelVal !== undefined && String(labelVal).trim()) {
+        labelEl.textContent = String(labelVal).trim();
+      }
+    });
+
     window.dispatchEvent(new CustomEvent('novapak:settings-loaded', { detail: settings }));
   }
 

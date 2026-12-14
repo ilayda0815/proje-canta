@@ -1426,6 +1426,18 @@ const SETTING_FIELDS = [
   'hakkimizda_alt_baslik',
   'hakkimizda_icerik',
   'hakkimizda_gorsel',
+  'stat_1_main',
+  'stat_1_accent',
+  'stat_1_label',
+  'stat_2_main',
+  'stat_2_accent',
+  'stat_2_label',
+  'stat_3_main',
+  'stat_3_accent',
+  'stat_3_label',
+  'stat_4_main',
+  'stat_4_accent',
+  'stat_4_label',
   'xml_feed_url',
 ];
 

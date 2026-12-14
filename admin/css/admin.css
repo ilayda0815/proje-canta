@@ -1476,3 +1476,26 @@ html, body {
     grid-template-columns: 1fr;
   }
 }
+
+.stat-settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+}
+
+.stat-setting-row {
+  display: grid;
+  grid-template-columns: 1.1fr 0.85fr 1.8fr;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+}
+
+@media (max-width: 760px) {
+  .stat-setting-row {
+    grid-template-columns: 1fr;
+  }
+}

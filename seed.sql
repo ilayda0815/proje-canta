@@ -1210,6 +1210,18 @@ Ulusal ve uluslararası zincir marketlerden seçkin perakende markalarına, kuru
 Doğayı koruyan "Tekrar Kullanılır (Reusable)" yaklaşımımızla, bez çantalarımız defalarca kullanılarak plastik poşet tüketimini azaltmaya ve çevre bilincini güçlendirmeye katkı sağlar.');
 INSERT OR IGNORE INTO site_settings (key, value) VALUES ('hakkimizda_gorsel', '/assets/uploads/hakkimizda-fabrika.jpg');
 INSERT OR IGNORE INTO site_settings (key, value) VALUES ('hakkimizda_istatistikler', '[{"deger":"Yüksek Hız","etiket":"Modern Otomatik İmalat Parkuru"},{"deger":"Geniş Dağıtım","etiket":"Yurtiçi & Uluslararası Sevkiyat"},{"deger":"Özel İmalat","etiket":"İsteğe Göre Özel Ölçü ve Logo Baskı"},{"deger":"Doğa Dostu","etiket":"Yeniden Kullanılabilir Kumaş Dokusu"}]');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('stat_1_main', '500');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('stat_1_accent', '+');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('stat_1_label', 'Mutlu Marka & İş Ortağı');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('stat_2_main', '250K');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('stat_2_accent', '+');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('stat_2_label', 'Teslim Edilen Çanta & Set');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('stat_3_main', 'Tamamen');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('stat_3_accent', 'Özel');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('stat_3_label', 'Tasarım & Baskı Çözümü');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('stat_4_main', '%99');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('stat_4_accent', '.4');
+INSERT OR IGNORE INTO site_settings (key, value) VALUES ('stat_4_label', 'Zamanında Teslimat Başarısı');
 
 -- 8. Kurumsal Sayfalar & Dinamik Butonlar (6 yerleşik builtin sayfa)
 INSERT OR IGNORE INTO corporate_pages (page_key, button_label, page_type, is_active, sort_order, hero_tag, hero_title, hero_desc, section_tag, section_title, section_intro, body_content, cards_json, content_json) VALUES (
