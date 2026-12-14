@@ -4,6 +4,7 @@
  */
 
 import { api, setUnauthorizedHandler } from './api.js';
+import { loadCorporateTab } from './corporate.js';
 import {
   bindImageUpload,
   closeModal,
@@ -61,6 +62,10 @@ const TAB_META = {
   references: {
     title: 'Referanslar',
     subtitle: 'Kurumsal referans kartlarını ve logolarını yönetin',
+  },
+  corporate: {
+    title: 'Kurumsal Yönetim',
+    subtitle: 'Firma profili, yönetim ve ekip, grup şirketleri, misyon-vizyon, ödüller ve S.S.S. içeriklerini yönetin',
   },
   settings: {
     title: 'Site Ayarları',
@@ -217,6 +222,7 @@ async function switchTab(tabName) {
     if (target === 'categories') await loadCategoriesTable();
     if (target === 'sectors') await loadSectorsTable();
     if (target === 'references') await loadReferencesGrid();
+    if (target === 'corporate') await loadCorporateTab();
     if (target === 'settings') await loadSettingsForm();
   } catch (err) {
     showToast(err.message || 'Veriler yüklenirken hata oluştu.', 'error');

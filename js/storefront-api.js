@@ -23,6 +23,7 @@
     categories: null,
     sectors: null,
     references: null,
+    corporate: null,
   };
 
   const state = {
@@ -169,6 +170,21 @@
         .catch(() => []);
     }
     return cache.references;
+  }
+
+  function fetchCorporate() {
+    if (!cache.corporate) {
+      cache.corporate = apiGet('/api/corporate')
+        .then((d) => ({
+          pages: d.pages || {},
+          team_members: d.team_members || [],
+          group_companies: d.group_companies || [],
+          awards_sponsorships: d.awards_sponsorships || [],
+          faqs: d.faqs || [],
+        }))
+        .catch(() => null);
+    }
+    return cache.corporate;
   }
 
   async function fetchProducts(params = {}) {
@@ -715,6 +731,289 @@
   }
 
   // ---------------------------------------------------------------------------
+  // 4. KURUMSAL SAYFALAR HİDRASYONU (/api/corporate — 6 BÖLÜM + kurumsal.html)
+  // ---------------------------------------------------------------------------
+  function formatCorpHeading(text) {
+    const clean = String(text || '').trim();
+    if (!clean) return '';
+    const words = clean.split(/\s+/);
+    if (words.length >= 2) {
+      const splitCount = words.length >= 4 ? 2 : 1;
+      return `${esc(words.slice(0, -splitCount).join(' '))} <span>${esc(words.slice(-splitCount).join(' '))}</span>`;
+    }
+    return esc(clean);
+  }
+
+  function renderParagraphsHtml(text) {
+    const paragraphs = String(text || '')
+      .split(/\r?\n\s*\r?\n/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+    return paragraphs
+      .map((p, idx) => `<p class="${idx === 0 ? 'corp-block__lead' : 'corp-block__text'}">${esc(p).replace(/\r?\n/g, '<br />')}</p>`)
+      .join('');
+  }
+
+  function renderTeamCardHtml(item, isAccent) {
+    const photoUrl = resolveAssetUrl(item.photo_url);
+    const photoHtml = photoUrl
+      ? `<div style="width:56px;height:56px;border-radius:50%;overflow:hidden;margin-bottom:14px;border:2px solid rgba(165,132,101,0.35);"><img src="${esc(photoUrl)}" alt="${esc(item.name)}" style="width:100%;height:100%;object-fit:cover;" loading="lazy" /></div>`
+      : '';
+    return `
+      <div class="corp-card${isAccent ? ' corp-card--accent' : ''}">
+        ${photoHtml}
+        ${item.role ? `<span class="corp-card__badge">${esc(item.role)}</span>` : ''}
+        <h3 class="corp-card__title">${esc(item.name)}</h3>
+        <p class="corp-card__desc">${esc(item.bio || '')}</p>
+      </div>
+    `;
+  }
+
+  function renderCompanyCardHtml(item) {
+    const webHtml = item.website_url
+      ? `<div style="margin-top:14px;"><a href="${esc(item.website_url)}" target="_blank" rel="noopener" style="font-size:0.84rem;font-weight:700;color:var(--color-kraft-brown);">Web Sitesi &rarr;</a></div>`
+      : '';
+    return `
+      <div class="corp-card">
+        ${item.sector_badge ? `<span class="corp-card__badge">${esc(item.sector_badge)}</span>` : ''}
+        <h3 class="corp-card__title">${esc(item.name)}</h3>
+        <p class="corp-card__desc">${esc(item.description || '')}</p>
+        ${webHtml}
+      </div>
+    `;
+  }
+
+  function renderAwardCardHtml(item) {
+    const badgeText = [item.badge, item.year].filter(Boolean).join(' • ');
+    return `
+      <div class="corp-card">
+        ${badgeText ? `<span class="corp-card__badge">${esc(badgeText)}</span>` : ''}
+        <h3 class="corp-card__title">${esc(item.title)}</h3>
+        <p class="corp-card__desc">${esc(item.description || '')}</p>
+      </div>
+    `;
+  }
+
+  function renderFaqListHtml(faqs) {
+    return faqs
+      .map(
+        (item, idx) => `
+          <details class="faq-item"${idx === 0 ? ' open' : ''}>
+            <summary class="faq-item__question">${esc(item.question)}</summary>
+            <div class="faq-item__answer">${esc(item.answer).replace(/\r?\n/g, '<br />')}</div>
+          </details>
+        `
+      )
+      .join('');
+  }
+
+  function applyCorporate(data) {
+    if (!data) return;
+    const mainEl = document.querySelector('[data-corp-page]');
+    if (!mainEl) return;
+
+    const pageKey = mainEl.getAttribute('data-corp-page');
+    const pages = data.pages || {};
+    const page = pages[pageKey];
+
+    // Tekil kurumsal sayfa hero ve bölüm başlıkları
+    if (page && pageKey !== 'kurumsal') {
+      const heroTag = mainEl.querySelector('.page-hero__box .section-tag');
+      const heroTitle = mainEl.querySelector('.page-hero__box .page-hero__title');
+      const heroDesc = mainEl.querySelector('.page-hero__box .page-hero__desc');
+      if (heroTag && page.hero_tag) heroTag.textContent = page.hero_tag;
+      if (heroTitle && page.hero_title) heroTitle.innerHTML = formatCorpHeading(page.hero_title);
+      if (heroDesc && page.hero_desc) heroDesc.textContent = page.hero_desc;
+
+      const secTag = mainEl.querySelector('[data-corp-section-tag]');
+      const secTitle = mainEl.querySelector('[data-corp-section-title]');
+      const secIntro = mainEl.querySelector('[data-corp-section-intro]');
+      if (secTag && page.section_tag) secTag.textContent = page.section_tag;
+      if (secTitle && page.section_title) secTitle.innerHTML = formatCorpHeading(page.section_title);
+      if (secIntro && page.section_intro) secIntro.textContent = page.section_intro;
+    }
+
+    // 1. Firma Profili (firma-profili.html & kurumsal.html)
+    const fp = pages['firma-profili'];
+    if (fp) {
+      const aboutRoot = mainEl.querySelector('[data-cms-about-root]');
+      if (aboutRoot) {
+        const altEl = aboutRoot.querySelector('[data-cms-about="alt_baslik"]');
+        const baslikEl = aboutRoot.querySelector('[data-cms-about="baslik"]');
+        const icerikEl = aboutRoot.querySelector('[data-cms-about="icerik"]');
+        const gorselWrap = aboutRoot.querySelector('[data-cms-about="gorsel_wrap"]');
+        const gorselImg = aboutRoot.querySelector('[data-cms-about="gorsel"]');
+        const statsEl = aboutRoot.querySelector('[data-cms-about="istatistikler"]');
+        const content = fp.content || {};
+
+        if (altEl && fp.section_tag && pageKey !== 'kurumsal') altEl.textContent = fp.section_tag;
+        if (baslikEl && fp.section_title && pageKey !== 'kurumsal') {
+          baslikEl.innerHTML = formatCorpHeading(fp.section_title);
+        }
+        if (icerikEl && fp.section_intro) {
+          const html = renderParagraphsHtml(fp.section_intro);
+          if (html) icerikEl.innerHTML = html;
+        }
+        if (gorselWrap && gorselImg) {
+          const imgUrl = resolveAssetUrl(content.image_url);
+          if (imgUrl) {
+            gorselImg.setAttribute('src', imgUrl);
+            gorselWrap.style.display = 'block';
+          } else {
+            gorselWrap.style.display = 'none';
+          }
+        }
+        if (statsEl && Array.isArray(content.stats) && content.stats.length > 0) {
+          statsEl.innerHTML = content.stats
+            .map(
+              (s) => `
+                <div class="corp-stat-item">
+                  <span class="corp-stat-item__val">${esc(s.deger || '')}</span>
+                  <span class="corp-stat-item__lbl">${esc(s.etiket || '')}</span>
+                </div>
+              `
+            )
+            .join('');
+        }
+      }
+
+      const hlGrid = mainEl.querySelector('[data-corp-highlights]');
+      const highlights = fp.content && Array.isArray(fp.content.highlights) ? fp.content.highlights : [];
+      if (hlGrid && highlights.length > 0) {
+        hlGrid.innerHTML = highlights
+          .map(
+            (h) => `
+              <div class="corp-card">
+                ${h.badge ? `<span class="corp-card__badge">${esc(h.badge)}</span>` : ''}
+                <h3 class="corp-card__title">${esc(h.title || '')}</h3>
+                <p class="corp-card__desc">${esc(h.desc || '')}</p>
+              </div>
+            `
+          )
+          .join('');
+      }
+    }
+
+    // 2. Yönetim ve Ekibimiz
+    const team = Array.isArray(data.team_members) ? data.team_members : [];
+    const teamPrimaryEl = mainEl.querySelector('[data-corp-team-primary]');
+    const teamAccentEl = mainEl.querySelector('[data-corp-team-accent]');
+    if (teamPrimaryEl) {
+      const primary = team.filter((t) => t.card_group !== 'accent');
+      const accent = team.filter((t) => t.card_group === 'accent');
+      teamPrimaryEl.innerHTML = primary.length
+        ? primary.map((t) => renderTeamCardHtml(t, false)).join('')
+        : '<div class="corp-card"><p class="corp-card__desc">Kayıt bulunamadı.</p></div>';
+      if (teamAccentEl) {
+        if (accent.length > 0) {
+          teamAccentEl.style.display = '';
+          teamAccentEl.innerHTML = accent.map((t) => renderTeamCardHtml(t, true)).join('');
+        } else {
+          teamAccentEl.style.display = 'none';
+        }
+      }
+    }
+    const teamOverviewEl = mainEl.querySelector('[data-corp-team-overview]');
+    if (teamOverviewEl && team.length > 0) {
+      const topTeam = team.filter((t) => t.card_group !== 'accent');
+      const list = (topTeam.length ? topTeam : team).slice(0, 3);
+      teamOverviewEl.innerHTML = list.map((t) => renderTeamCardHtml(t, false)).join('');
+    }
+
+    // 3. Grup Şirketleri
+    const companies = Array.isArray(data.group_companies) ? data.group_companies : [];
+    const compPrimaryEl = mainEl.querySelector('[data-corp-companies-primary]');
+    const compSecondaryEl = mainEl.querySelector('[data-corp-companies-secondary]');
+    if (compPrimaryEl) {
+      const firstThree = companies.slice(0, 3);
+      const rest = companies.slice(3);
+      compPrimaryEl.innerHTML = firstThree.length
+        ? firstThree.map(renderCompanyCardHtml).join('')
+        : '<div class="corp-card"><p class="corp-card__desc">Kayıt bulunamadı.</p></div>';
+      if (compSecondaryEl) {
+        if (rest.length > 0) {
+          compSecondaryEl.style.display = '';
+          compSecondaryEl.innerHTML = rest.map(renderCompanyCardHtml).join('');
+        } else {
+          compSecondaryEl.style.display = 'none';
+        }
+      }
+    }
+    const compOverviewEl = mainEl.querySelector('[data-corp-companies-overview]');
+    if (compOverviewEl && companies.length > 0) {
+      compOverviewEl.innerHTML = companies.slice(0, 3).map(renderCompanyCardHtml).join('');
+    }
+
+    // 4. Misyon ve Vizyonu
+    const mv = pages['misyon-ve-vizyon'];
+    if (mv && mv.content) {
+      const c = mv.content;
+      const mvGrid = mainEl.querySelector('[data-corp-mission-vision]');
+      if (mvGrid && (c.mission_title || c.vision_title)) {
+        mvGrid.innerHTML = `
+          <div class="corp-card corp-card--accent">
+            <span class="corp-card__badge">${esc(c.mission_badge || 'Misyonumuz')}</span>
+            <h3 class="corp-card__title">${esc(c.mission_title || '')}</h3>
+            <p class="corp-card__desc">${esc(c.mission_desc || '')}</p>
+          </div>
+          <div class="corp-card corp-card--accent">
+            <span class="corp-card__badge">${esc(c.vision_badge || 'Vizyonumuz')}</span>
+            <h3 class="corp-card__title">${esc(c.vision_title || '')}</h3>
+            <p class="corp-card__desc">${esc(c.vision_desc || '')}</p>
+          </div>
+        `;
+      }
+      const prGrid = mainEl.querySelector('[data-corp-principles]');
+      const principles = Array.isArray(c.principles) ? c.principles : [];
+      if (prGrid && principles.length > 0) {
+        prGrid.innerHTML = principles
+          .map(
+            (pr) => `
+              <div class="corp-card">
+                ${pr.badge ? `<span class="corp-card__badge">${esc(pr.badge)}</span>` : ''}
+                <h3 class="corp-card__title">${esc(pr.title || '')}</h3>
+                <p class="corp-card__desc">${esc(pr.desc || '')}</p>
+              </div>
+            `
+          )
+          .join('');
+      }
+    }
+
+    // 5. Sponsorluklar ve Ödüller
+    const awardsAll = Array.isArray(data.awards_sponsorships) ? data.awards_sponsorships : [];
+    const awardsGrid = mainEl.querySelector('[data-corp-awards-grid]');
+    const sponsGrid = mainEl.querySelector('[data-corp-sponsorships-grid]');
+    if (awardsGrid) {
+      const awardsOnly = awardsAll.filter((a) => a.category !== 'sponsorship');
+      const sponsOnly = awardsAll.filter((a) => a.category === 'sponsorship');
+      awardsGrid.innerHTML = awardsOnly.length
+        ? awardsOnly.map(renderAwardCardHtml).join('')
+        : '<div class="corp-card"><p class="corp-card__desc">Kayıt bulunamadı.</p></div>';
+      if (sponsGrid) {
+        if (sponsOnly.length > 0) {
+          sponsGrid.style.display = '';
+          sponsGrid.innerHTML = sponsOnly.map(renderAwardCardHtml).join('');
+        } else {
+          sponsGrid.style.display = 'none';
+        }
+      }
+    }
+    const awardsOverview = mainEl.querySelector('[data-corp-awards-overview]');
+    if (awardsOverview && awardsAll.length > 0) {
+      awardsOverview.innerHTML = awardsAll.slice(0, 3).map(renderAwardCardHtml).join('');
+    }
+
+    // 6. Sıkça Sorulan Sorular
+    const faqs = Array.isArray(data.faqs) ? data.faqs : [];
+    const faqListEl = mainEl.querySelector('[data-corp-faq-list]');
+    if (faqListEl && faqs.length > 0) {
+      const list = pageKey === 'kurumsal' ? faqs.slice(0, 4) : faqs;
+      faqListEl.innerHTML = renderFaqListHtml(list);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
   // Global API Köprüsü & Otomatik Başlatma
   // ---------------------------------------------------------------------------
   window.NOVA_PAK_API = {
@@ -725,6 +1024,7 @@
     fetchSectors,
     fetchProducts,
     fetchReferences,
+    fetchCorporate,
     buildPriceHtml,
     buildStockBadgeHtml,
     buildWhatsAppQuoteUrl,
@@ -743,6 +1043,10 @@
 
     if (document.getElementById('cmsReferanslarGrid')) {
       tasks.push(fetchReferences().then(applyReferences));
+    }
+
+    if (document.querySelector('[data-corp-page]')) {
+      tasks.push(fetchCorporate().then(applyCorporate));
     }
 
     await Promise.all(tasks);

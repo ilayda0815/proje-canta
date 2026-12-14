@@ -89,3 +89,57 @@ export interface XmlSyncResult {
   duration_ms: number;
   error_message?: string;
 }
+
+export interface CorporatePageRow {
+  page_key: string;
+  hero_tag: string;
+  hero_title: string;
+  hero_desc: string;
+  section_tag: string;
+  section_title: string;
+  section_intro: string;
+  content_json: string;
+  updated_at: string;
+}
+
+export interface TeamMemberRow {
+  id: number;
+  name: string;
+  role: string;
+  bio: string;
+  photo_url: string;
+  card_group: 'primary' | 'accent';
+  sort_order: number;
+  is_active: number;
+}
+
+export interface GroupCompanyRow {
+  id: number;
+  name: string;
+  sector_badge: string;
+  description: string;
+  logo_url: string;
+  website_url: string;
+  sort_order: number;
+  is_active: number;
+}
+
+export interface AwardSponsorshipRow {
+  id: number;
+  title: string;
+  badge: string;
+  category: 'award' | 'sponsorship';
+  year: string;
+  description: string;
+  image_url: string;
+  sort_order: number;
+  is_active: number;
+}
+
+export interface FaqRow {
+  id: number;
+  question: string;
+  answer: string;
+  sort_order: number;
+  is_active: number;
+}

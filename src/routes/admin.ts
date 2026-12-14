@@ -1,12 +1,17 @@
 import { Hono } from 'hono';
 import type {
   AppVariables,
+  AwardSponsorshipRow,
   CategoryRow,
   ClientReferenceRow,
+  CorporatePageRow,
   Env,
+  FaqRow,
+  GroupCompanyRow,
   SectorRow,
   SiteSettingRow,
   SyncLogRow,
+  TeamMemberRow,
 } from '../types';
 import { requireAdminAuth } from '../middleware/auth';
 import { syncXmlFeed } from '../services/xmlSync';
@@ -1279,4 +1284,493 @@ adminRoutes.get('/sync-logs', async (c) => {
     ok: true,
     logs: res.results || [],
   });
+});
+
+// -----------------------------------------------------------------------------
+// 8. KURUMSAL YÖNETİM (/api/admin/corporate/*)
+// -----------------------------------------------------------------------------
+const ALLOWED_CORP_PAGE_KEYS = new Set([
+  'firma-profili',
+  'yonetim-ve-ekibimiz',
+  'grup-sirketleri',
+  'misyon-ve-vizyon',
+  'sponsorluklar-ve-oduller',
+  'sss',
+]);
+
+function safeParseJsonObj(raw: string): Record<string, unknown> {
+  try {
+    const parsed = JSON.parse(raw || '{}');
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed as Record<string, unknown>;
+    }
+  } catch {
+    // geçersiz JSON
+  }
+  return {};
+}
+
+adminRoutes.get('/corporate/pages', async (c) => {
+  const res = await c.env.DB.prepare(
+    `SELECT page_key, hero_tag, hero_title, hero_desc, section_tag, section_title, section_intro, content_json, updated_at
+     FROM corporate_pages
+     ORDER BY page_key ASC`
+  ).all<CorporatePageRow>();
+
+  const pages: Record<string, Record<string, unknown>> = {};
+  for (const row of res.results || []) {
+    pages[row.page_key] = {
+      ...row,
+      content: safeParseJsonObj(row.content_json),
+    };
+  }
+
+  return c.json({ ok: true, pages });
+});
+
+adminRoutes.put('/corporate/pages/:pageKey', async (c) => {
+  const pageKey = (c.req.param('pageKey') || '').trim();
+  if (!ALLOWED_CORP_PAGE_KEYS.has(pageKey)) {
+    return c.json({ ok: false, error: 'Geçersiz kurumsal sayfa anahtarı.' }, 400);
+  }
+
+  let body: Record<string, unknown>;
+  try {
+    body = (await c.req.json()) as Record<string, unknown>;
+  } catch {
+    return c.json({ ok: false, error: 'Geçersiz JSON gövdesi.' }, 400);
+  }
+
+  const existing = await c.env.DB.prepare(
+    'SELECT page_key, hero_tag, hero_title, hero_desc, section_tag, section_title, section_intro, content_json FROM corporate_pages WHERE page_key = ?'
+  )
+    .bind(pageKey)
+    .first<CorporatePageRow>();
+
+  const heroTag = body.hero_tag !== undefined ? String(body.hero_tag ?? '').trim() : existing?.hero_tag || '';
+  const heroTitle = body.hero_title !== undefined ? String(body.hero_title ?? '').trim() : existing?.hero_title || '';
+  const heroDesc = body.hero_desc !== undefined ? String(body.hero_desc ?? '').trim() : existing?.hero_desc || '';
+  const sectionTag = body.section_tag !== undefined ? String(body.section_tag ?? '').trim() : existing?.section_tag || '';
+  const sectionTitle =
+    body.section_title !== undefined ? String(body.section_title ?? '').trim() : existing?.section_title || '';
+  const sectionIntro =
+    body.section_intro !== undefined ? String(body.section_intro ?? '').trim() : existing?.section_intro || '';
+
+  let contentObj = safeParseJsonObj(existing?.content_json || '{}');
+  if (body.content && typeof body.content === 'object' && !Array.isArray(body.content)) {
+    contentObj = body.content as Record<string, unknown>;
+  } else if (typeof body.content_json === 'string') {
+    contentObj = safeParseJsonObj(body.content_json);
+  }
+  const contentJson = JSON.stringify(contentObj);
+
+  await c.env.DB.prepare(
+    `INSERT INTO corporate_pages (page_key, hero_tag, hero_title, hero_desc, section_tag, section_title, section_intro, content_json, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+     ON CONFLICT(page_key) DO UPDATE SET
+       hero_tag = excluded.hero_tag,
+       hero_title = excluded.hero_title,
+       hero_desc = excluded.hero_desc,
+       section_tag = excluded.section_tag,
+       section_title = excluded.section_title,
+       section_intro = excluded.section_intro,
+       content_json = excluded.content_json,
+       updated_at = datetime('now')`
+  )
+    .bind(pageKey, heroTag, heroTitle, heroDesc, sectionTag, sectionTitle, sectionIntro, contentJson)
+    .run();
+
+  // Firma Profili güncellendiğinde eski site_settings hakkimizda_* anahtarlarını da eşitle
+  if (pageKey === 'firma-profili') {
+    const syncPairs: [string, string][] = [
+      ['hakkimizda_alt_baslik', sectionTag],
+      ['hakkimizda_baslik', sectionTitle],
+      ['hakkimizda_icerik', sectionIntro],
+      ['hakkimizda_gorsel', typeof contentObj.image_url === 'string' ? contentObj.image_url.trim() : ''],
+      [
+        'hakkimizda_istatistikler',
+        Array.isArray(contentObj.stats) ? JSON.stringify(contentObj.stats) : '[]',
+      ],
+    ];
+    for (const [k, v] of syncPairs) {
+      await c.env.DB.prepare(
+        `INSERT INTO site_settings (key, value) VALUES (?, ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value`
+      )
+        .bind(k, v)
+        .run();
+    }
+  }
+
+  return c.json({
+    ok: true,
+    page: {
+      page_key: pageKey,
+      hero_tag: heroTag,
+      hero_title: heroTitle,
+      hero_desc: heroDesc,
+      section_tag: sectionTag,
+      section_title: sectionTitle,
+      section_intro: sectionIntro,
+      content: contentObj,
+    },
+  });
+});
+
+// --- 8.1 Yönetim ve Ekibimiz (team_members) ---
+adminRoutes.get('/corporate/team', async (c) => {
+  const res = await c.env.DB.prepare(
+    `SELECT id, name, role, bio, photo_url, card_group, sort_order, is_active
+     FROM team_members
+     ORDER BY sort_order ASC, id ASC`
+  ).all<TeamMemberRow>();
+  return c.json({ ok: true, items: res.results || [] });
+});
+
+adminRoutes.post('/corporate/team', async (c) => {
+  let body: Record<string, unknown>;
+  try {
+    body = (await c.req.json()) as Record<string, unknown>;
+  } catch {
+    return c.json({ ok: false, error: 'Geçersiz JSON gövdesi.' }, 400);
+  }
+  const name = String(body.name ?? '').trim();
+  if (!name) return c.json({ ok: false, error: 'Ad / başlık alanı zorunludur.' }, 400);
+
+  const role = String(body.role ?? '').trim();
+  const bio = String(body.bio ?? '').trim();
+  const photoUrl = String(body.photo_url ?? '').trim();
+  const cardGroup = body.card_group === 'accent' ? 'accent' : 'primary';
+  const sortOrder = Number.isFinite(Number(body.sort_order)) ? Number(body.sort_order) : 0;
+  const isActive = toBoolInt(body.is_active, 1);
+
+  const ins = await c.env.DB.prepare(
+    `INSERT INTO team_members (name, role, bio, photo_url, card_group, sort_order, is_active)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`
+  )
+    .bind(name, role, bio, photoUrl, cardGroup, sortOrder, isActive)
+    .run();
+
+  const item = await c.env.DB.prepare('SELECT * FROM team_members WHERE id = ?')
+    .bind(ins.meta.last_row_id)
+    .first<TeamMemberRow>();
+
+  return c.json({ ok: true, item }, 201);
+});
+
+adminRoutes.put('/corporate/team/:id', async (c) => {
+  const id = parseIdParam(c.req.param('id'));
+  if (!id) return c.json({ ok: false, error: 'Geçersiz ID.' }, 400);
+
+  const existing = await c.env.DB.prepare('SELECT * FROM team_members WHERE id = ?')
+    .bind(id)
+    .first<TeamMemberRow>();
+  if (!existing) return c.json({ ok: false, error: 'Kayıt bulunamadı.' }, 404);
+
+  let body: Record<string, unknown>;
+  try {
+    body = (await c.req.json()) as Record<string, unknown>;
+  } catch {
+    return c.json({ ok: false, error: 'Geçersiz JSON gövdesi.' }, 400);
+  }
+
+  const name = body.name !== undefined ? String(body.name ?? '').trim() : existing.name;
+  if (!name) return c.json({ ok: false, error: 'Ad / başlık alanı boş olamaz.' }, 400);
+
+  const role = body.role !== undefined ? String(body.role ?? '').trim() : existing.role;
+  const bio = body.bio !== undefined ? String(body.bio ?? '').trim() : existing.bio;
+  const photoUrl = body.photo_url !== undefined ? String(body.photo_url ?? '').trim() : existing.photo_url;
+  const cardGroup =
+    body.card_group !== undefined ? (body.card_group === 'accent' ? 'accent' : 'primary') : existing.card_group;
+  const sortOrder =
+    body.sort_order !== undefined && Number.isFinite(Number(body.sort_order))
+      ? Number(body.sort_order)
+      : existing.sort_order;
+  const isActive = body.is_active !== undefined ? toBoolInt(body.is_active, existing.is_active) : existing.is_active;
+
+  await c.env.DB.prepare(
+    `UPDATE team_members
+     SET name = ?, role = ?, bio = ?, photo_url = ?, card_group = ?, sort_order = ?, is_active = ?
+     WHERE id = ?`
+  )
+    .bind(name, role, bio, photoUrl, cardGroup, sortOrder, isActive, id)
+    .run();
+
+  const item = await c.env.DB.prepare('SELECT * FROM team_members WHERE id = ?').bind(id).first<TeamMemberRow>();
+  return c.json({ ok: true, item });
+});
+
+adminRoutes.delete('/corporate/team/:id', async (c) => {
+  const id = parseIdParam(c.req.param('id'));
+  if (!id) return c.json({ ok: false, error: 'Geçersiz ID.' }, 400);
+  const res = await c.env.DB.prepare('DELETE FROM team_members WHERE id = ?').bind(id).run();
+  if ((res.meta.changes ?? 0) === 0) return c.json({ ok: false, error: 'Kayıt bulunamadı.' }, 404);
+  return c.json({ ok: true, deleted_id: id });
+});
+
+// --- 8.2 Grup Şirketleri (group_companies) ---
+adminRoutes.get('/corporate/companies', async (c) => {
+  const res = await c.env.DB.prepare(
+    `SELECT id, name, sector_badge, description, logo_url, website_url, sort_order, is_active
+     FROM group_companies
+     ORDER BY sort_order ASC, id ASC`
+  ).all<GroupCompanyRow>();
+  return c.json({ ok: true, items: res.results || [] });
+});
+
+adminRoutes.post('/corporate/companies', async (c) => {
+  let body: Record<string, unknown>;
+  try {
+    body = (await c.req.json()) as Record<string, unknown>;
+  } catch {
+    return c.json({ ok: false, error: 'Geçersiz JSON gövdesi.' }, 400);
+  }
+  const name = String(body.name ?? '').trim();
+  if (!name) return c.json({ ok: false, error: 'Şirket adı zorunludur.' }, 400);
+
+  const sectorBadge = String(body.sector_badge ?? '').trim();
+  const description = String(body.description ?? '').trim();
+  const logoUrl = String(body.logo_url ?? '').trim();
+  const websiteUrl = String(body.website_url ?? '').trim();
+  const sortOrder = Number.isFinite(Number(body.sort_order)) ? Number(body.sort_order) : 0;
+  const isActive = toBoolInt(body.is_active, 1);
+
+  const ins = await c.env.DB.prepare(
+    `INSERT INTO group_companies (name, sector_badge, description, logo_url, website_url, sort_order, is_active)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`
+  )
+    .bind(name, sectorBadge, description, logoUrl, websiteUrl, sortOrder, isActive)
+    .run();
+
+  const item = await c.env.DB.prepare('SELECT * FROM group_companies WHERE id = ?')
+    .bind(ins.meta.last_row_id)
+    .first<GroupCompanyRow>();
+
+  return c.json({ ok: true, item }, 201);
+});
+
+adminRoutes.put('/corporate/companies/:id', async (c) => {
+  const id = parseIdParam(c.req.param('id'));
+  if (!id) return c.json({ ok: false, error: 'Geçersiz ID.' }, 400);
+
+  const existing = await c.env.DB.prepare('SELECT * FROM group_companies WHERE id = ?')
+    .bind(id)
+    .first<GroupCompanyRow>();
+  if (!existing) return c.json({ ok: false, error: 'Kayıt bulunamadı.' }, 404);
+
+  let body: Record<string, unknown>;
+  try {
+    body = (await c.req.json()) as Record<string, unknown>;
+  } catch {
+    return c.json({ ok: false, error: 'Geçersiz JSON gövdesi.' }, 400);
+  }
+
+  const name = body.name !== undefined ? String(body.name ?? '').trim() : existing.name;
+  if (!name) return c.json({ ok: false, error: 'Şirket adı boş olamaz.' }, 400);
+
+  const sectorBadge =
+    body.sector_badge !== undefined ? String(body.sector_badge ?? '').trim() : existing.sector_badge;
+  const description = body.description !== undefined ? String(body.description ?? '').trim() : existing.description;
+  const logoUrl = body.logo_url !== undefined ? String(body.logo_url ?? '').trim() : existing.logo_url;
+  const websiteUrl = body.website_url !== undefined ? String(body.website_url ?? '').trim() : existing.website_url;
+  const sortOrder =
+    body.sort_order !== undefined && Number.isFinite(Number(body.sort_order))
+      ? Number(body.sort_order)
+      : existing.sort_order;
+  const isActive = body.is_active !== undefined ? toBoolInt(body.is_active, existing.is_active) : existing.is_active;
+
+  await c.env.DB.prepare(
+    `UPDATE group_companies
+     SET name = ?, sector_badge = ?, description = ?, logo_url = ?, website_url = ?, sort_order = ?, is_active = ?
+     WHERE id = ?`
+  )
+    .bind(name, sectorBadge, description, logoUrl, websiteUrl, sortOrder, isActive, id)
+    .run();
+
+  const item = await c.env.DB.prepare('SELECT * FROM group_companies WHERE id = ?')
+    .bind(id)
+    .first<GroupCompanyRow>();
+  return c.json({ ok: true, item });
+});
+
+adminRoutes.delete('/corporate/companies/:id', async (c) => {
+  const id = parseIdParam(c.req.param('id'));
+  if (!id) return c.json({ ok: false, error: 'Geçersiz ID.' }, 400);
+  const res = await c.env.DB.prepare('DELETE FROM group_companies WHERE id = ?').bind(id).run();
+  if ((res.meta.changes ?? 0) === 0) return c.json({ ok: false, error: 'Kayıt bulunamadı.' }, 404);
+  return c.json({ ok: true, deleted_id: id });
+});
+
+// --- 8.3 Sponsorluklar ve Ödüller (awards_sponsorships) ---
+adminRoutes.get('/corporate/awards', async (c) => {
+  const res = await c.env.DB.prepare(
+    `SELECT id, title, badge, category, year, description, image_url, sort_order, is_active
+     FROM awards_sponsorships
+     ORDER BY sort_order ASC, id ASC`
+  ).all<AwardSponsorshipRow>();
+  return c.json({ ok: true, items: res.results || [] });
+});
+
+adminRoutes.post('/corporate/awards', async (c) => {
+  let body: Record<string, unknown>;
+  try {
+    body = (await c.req.json()) as Record<string, unknown>;
+  } catch {
+    return c.json({ ok: false, error: 'Geçersiz JSON gövdesi.' }, 400);
+  }
+  const title = String(body.title ?? '').trim();
+  if (!title) return c.json({ ok: false, error: 'Başlık alanı zorunludur.' }, 400);
+
+  const badge = String(body.badge ?? '').trim();
+  const category = body.category === 'sponsorship' ? 'sponsorship' : 'award';
+  const year = String(body.year ?? '').trim();
+  const description = String(body.description ?? '').trim();
+  const imageUrl = String(body.image_url ?? '').trim();
+  const sortOrder = Number.isFinite(Number(body.sort_order)) ? Number(body.sort_order) : 0;
+  const isActive = toBoolInt(body.is_active, 1);
+
+  const ins = await c.env.DB.prepare(
+    `INSERT INTO awards_sponsorships (title, badge, category, year, description, image_url, sort_order, is_active)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+  )
+    .bind(title, badge, category, year, description, imageUrl, sortOrder, isActive)
+    .run();
+
+  const item = await c.env.DB.prepare('SELECT * FROM awards_sponsorships WHERE id = ?')
+    .bind(ins.meta.last_row_id)
+    .first<AwardSponsorshipRow>();
+
+  return c.json({ ok: true, item }, 201);
+});
+
+adminRoutes.put('/corporate/awards/:id', async (c) => {
+  const id = parseIdParam(c.req.param('id'));
+  if (!id) return c.json({ ok: false, error: 'Geçersiz ID.' }, 400);
+
+  const existing = await c.env.DB.prepare('SELECT * FROM awards_sponsorships WHERE id = ?')
+    .bind(id)
+    .first<AwardSponsorshipRow>();
+  if (!existing) return c.json({ ok: false, error: 'Kayıt bulunamadı.' }, 404);
+
+  let body: Record<string, unknown>;
+  try {
+    body = (await c.req.json()) as Record<string, unknown>;
+  } catch {
+    return c.json({ ok: false, error: 'Geçersiz JSON gövdesi.' }, 400);
+  }
+
+  const title = body.title !== undefined ? String(body.title ?? '').trim() : existing.title;
+  if (!title) return c.json({ ok: false, error: 'Başlık alanı boş olamaz.' }, 400);
+
+  const badge = body.badge !== undefined ? String(body.badge ?? '').trim() : existing.badge;
+  const category =
+    body.category !== undefined ? (body.category === 'sponsorship' ? 'sponsorship' : 'award') : existing.category;
+  const year = body.year !== undefined ? String(body.year ?? '').trim() : existing.year;
+  const description = body.description !== undefined ? String(body.description ?? '').trim() : existing.description;
+  const imageUrl = body.image_url !== undefined ? String(body.image_url ?? '').trim() : existing.image_url;
+  const sortOrder =
+    body.sort_order !== undefined && Number.isFinite(Number(body.sort_order))
+      ? Number(body.sort_order)
+      : existing.sort_order;
+  const isActive = body.is_active !== undefined ? toBoolInt(body.is_active, existing.is_active) : existing.is_active;
+
+  await c.env.DB.prepare(
+    `UPDATE awards_sponsorships
+     SET title = ?, badge = ?, category = ?, year = ?, description = ?, image_url = ?, sort_order = ?, is_active = ?
+     WHERE id = ?`
+  )
+    .bind(title, badge, category, year, description, imageUrl, sortOrder, isActive, id)
+    .run();
+
+  const item = await c.env.DB.prepare('SELECT * FROM awards_sponsorships WHERE id = ?')
+    .bind(id)
+    .first<AwardSponsorshipRow>();
+  return c.json({ ok: true, item });
+});
+
+adminRoutes.delete('/corporate/awards/:id', async (c) => {
+  const id = parseIdParam(c.req.param('id'));
+  if (!id) return c.json({ ok: false, error: 'Geçersiz ID.' }, 400);
+  const res = await c.env.DB.prepare('DELETE FROM awards_sponsorships WHERE id = ?').bind(id).run();
+  if ((res.meta.changes ?? 0) === 0) return c.json({ ok: false, error: 'Kayıt bulunamadı.' }, 404);
+  return c.json({ ok: true, deleted_id: id });
+});
+
+// --- 8.4 Sıkça Sorulan Sorular (faqs) ---
+adminRoutes.get('/corporate/faqs', async (c) => {
+  const res = await c.env.DB.prepare(
+    `SELECT id, question, answer, sort_order, is_active
+     FROM faqs
+     ORDER BY sort_order ASC, id ASC`
+  ).all<FaqRow>();
+  return c.json({ ok: true, items: res.results || [] });
+});
+
+adminRoutes.post('/corporate/faqs', async (c) => {
+  let body: Record<string, unknown>;
+  try {
+    body = (await c.req.json()) as Record<string, unknown>;
+  } catch {
+    return c.json({ ok: false, error: 'Geçersiz JSON gövdesi.' }, 400);
+  }
+  const question = String(body.question ?? '').trim();
+  if (!question) return c.json({ ok: false, error: 'Soru alanı zorunludur.' }, 400);
+
+  const answer = String(body.answer ?? '').trim();
+  const sortOrder = Number.isFinite(Number(body.sort_order)) ? Number(body.sort_order) : 0;
+  const isActive = toBoolInt(body.is_active, 1);
+
+  const ins = await c.env.DB.prepare(
+    `INSERT INTO faqs (question, answer, sort_order, is_active)
+     VALUES (?, ?, ?, ?)`
+  )
+    .bind(question, answer, sortOrder, isActive)
+    .run();
+
+  const item = await c.env.DB.prepare('SELECT * FROM faqs WHERE id = ?').bind(ins.meta.last_row_id).first<FaqRow>();
+  return c.json({ ok: true, item }, 201);
+});
+
+adminRoutes.put('/corporate/faqs/:id', async (c) => {
+  const id = parseIdParam(c.req.param('id'));
+  if (!id) return c.json({ ok: false, error: 'Geçersiz ID.' }, 400);
+
+  const existing = await c.env.DB.prepare('SELECT * FROM faqs WHERE id = ?').bind(id).first<FaqRow>();
+  if (!existing) return c.json({ ok: false, error: 'Kayıt bulunamadı.' }, 404);
+
+  let body: Record<string, unknown>;
+  try {
+    body = (await c.req.json()) as Record<string, unknown>;
+  } catch {
+    return c.json({ ok: false, error: 'Geçersiz JSON gövdesi.' }, 400);
+  }
+
+  const question = body.question !== undefined ? String(body.question ?? '').trim() : existing.question;
+  if (!question) return c.json({ ok: false, error: 'Soru alanı boş olamaz.' }, 400);
+
+  const answer = body.answer !== undefined ? String(body.answer ?? '').trim() : existing.answer;
+  const sortOrder =
+    body.sort_order !== undefined && Number.isFinite(Number(body.sort_order))
+      ? Number(body.sort_order)
+      : existing.sort_order;
+  const isActive = body.is_active !== undefined ? toBoolInt(body.is_active, existing.is_active) : existing.is_active;
+
+  await c.env.DB.prepare(
+    `UPDATE faqs
+     SET question = ?, answer = ?, sort_order = ?, is_active = ?
+     WHERE id = ?`
+  )
+    .bind(question, answer, sortOrder, isActive, id)
+    .run();
+
+  const item = await c.env.DB.prepare('SELECT * FROM faqs WHERE id = ?').bind(id).first<FaqRow>();
+  return c.json({ ok: true, item });
+});
+
+adminRoutes.delete('/corporate/faqs/:id', async (c) => {
+  const id = parseIdParam(c.req.param('id'));
+  if (!id) return c.json({ ok: false, error: 'Geçersiz ID.' }, 400);
+  const res = await c.env.DB.prepare('DELETE FROM faqs WHERE id = ?').bind(id).run();
+  if ((res.meta.changes ?? 0) === 0) return c.json({ ok: false, error: 'Kayıt bulunamadı.' }, 404);
+  return c.json({ ok: true, deleted_id: id });
 });

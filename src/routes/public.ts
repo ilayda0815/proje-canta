@@ -1,5 +1,15 @@
 import { Hono } from 'hono';
-import type { ClientReferenceRow, Env, SectorRow, SiteSettingRow } from '../types';
+import type {
+  AwardSponsorshipRow,
+  ClientReferenceRow,
+  CorporatePageRow,
+  Env,
+  FaqRow,
+  GroupCompanyRow,
+  SectorRow,
+  SiteSettingRow,
+  TeamMemberRow,
+} from '../types';
 import { calculateFinalPrice } from '../utils/slug';
 
 export const publicRoutes = new Hono<{ Bindings: Env }>();
@@ -335,5 +345,79 @@ publicRoutes.get('/settings', async (c) => {
   return c.json({
     ok: true,
     settings,
+  });
+});
+
+function parseCorporateJson(raw: string): Record<string, unknown> {
+  try {
+    const parsed = JSON.parse(raw || '{}');
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed as Record<string, unknown>;
+    }
+  } catch {
+    // Bozuk JSON durumunda boş obje dön
+  }
+  return {};
+}
+
+/**
+ * GET /api/corporate
+ * Tüm 6 kurumsal sayfanın başlık/metin içeriklerini ve aktif liste kayıtlarını tek istekte döndürür.
+ */
+publicRoutes.get('/corporate', async (c) => {
+  const [pagesRes, teamRes, companiesRes, awardsRes, faqsRes] = await Promise.all([
+    c.env.DB.prepare(
+      `SELECT page_key, hero_tag, hero_title, hero_desc, section_tag, section_title, section_intro, content_json, updated_at
+       FROM corporate_pages
+       ORDER BY page_key ASC`
+    ).all<CorporatePageRow>(),
+    c.env.DB.prepare(
+      `SELECT id, name, role, bio, photo_url, card_group, sort_order
+       FROM team_members
+       WHERE is_active = 1
+       ORDER BY sort_order ASC, id ASC`
+    ).all<Omit<TeamMemberRow, 'is_active'>>(),
+    c.env.DB.prepare(
+      `SELECT id, name, sector_badge, description, logo_url, website_url, sort_order
+       FROM group_companies
+       WHERE is_active = 1
+       ORDER BY sort_order ASC, id ASC`
+    ).all<Omit<GroupCompanyRow, 'is_active'>>(),
+    c.env.DB.prepare(
+      `SELECT id, title, badge, category, year, description, image_url, sort_order
+       FROM awards_sponsorships
+       WHERE is_active = 1
+       ORDER BY sort_order ASC, id ASC`
+    ).all<Omit<AwardSponsorshipRow, 'is_active'>>(),
+    c.env.DB.prepare(
+      `SELECT id, question, answer, sort_order
+       FROM faqs
+       WHERE is_active = 1
+       ORDER BY sort_order ASC, id ASC`
+    ).all<Omit<FaqRow, 'is_active'>>(),
+  ]);
+
+  const pages: Record<string, Record<string, unknown>> = {};
+  for (const row of pagesRes.results || []) {
+    pages[row.page_key] = {
+      page_key: row.page_key,
+      hero_tag: row.hero_tag,
+      hero_title: row.hero_title,
+      hero_desc: row.hero_desc,
+      section_tag: row.section_tag,
+      section_title: row.section_title,
+      section_intro: row.section_intro,
+      content: parseCorporateJson(row.content_json),
+      updated_at: row.updated_at,
+    };
+  }
+
+  return c.json({
+    ok: true,
+    pages,
+    team_members: teamRes.results || [],
+    group_companies: companiesRes.results || [],
+    awards_sponsorships: awardsRes.results || [],
+    faqs: faqsRes.results || [],
   });
 });

@@ -1210,3 +1210,102 @@ Ulusal ve uluslararası zincir marketlerden seçkin perakende markalarına, kuru
 Doğayı koruyan "Tekrar Kullanılır (Reusable)" yaklaşımımızla, bez çantalarımız defalarca kullanılarak plastik poşet tüketimini azaltmaya ve çevre bilincini güçlendirmeye katkı sağlar.');
 INSERT OR IGNORE INTO site_settings (key, value) VALUES ('hakkimizda_gorsel', '/assets/uploads/hakkimizda-fabrika.jpg');
 INSERT OR IGNORE INTO site_settings (key, value) VALUES ('hakkimizda_istatistikler', '[{"deger":"Yüksek Hız","etiket":"Modern Otomatik İmalat Parkuru"},{"deger":"Geniş Dağıtım","etiket":"Yurtiçi & Uluslararası Sevkiyat"},{"deger":"Özel İmalat","etiket":"İsteğe Göre Özel Ölçü ve Logo Baskı"},{"deger":"Doğa Dostu","etiket":"Yeniden Kullanılabilir Kumaş Dokusu"}]');
+
+-- 8. Kurumsal Tekil Sayfa Metinleri (6 sayfa)
+INSERT OR IGNORE INTO corporate_pages (page_key, hero_tag, hero_title, hero_desc, section_tag, section_title, section_intro, content_json) VALUES (
+  'firma-profili',
+  '01 • Kurumsal Kimlik & Üretim Gücü',
+  'Firma Profilimiz',
+  'Nova Pak Çanta Promosyon; sürdürülebilir, doğa dostu ve tekrar kullanılabilir endüstriyel bez çanta üretiminde tam entegre tesis yapısıyla hizmet veren lider kuruluştur.',
+  'Kurumsal Miras & Kapasite',
+  'Endüstriyel Üretimde Lider Güç',
+  'Nova Pak Çanta Promosyon; çevre dostu nonwoven (tela), saf pamuklu ham bez, ağır gramajlı kanvas ve laminasyonlu bez çanta üretiminde entegre tesis yapısıyla hizmet veren Türkiye’nin öncü üreticilerindendir.
+
+Ulusal ve uluslararası zincir marketlerden seçkin perakende markalarına, kurumsal zirvelerden ihracat pazarlarına kadar geniş bir portföye; kalıp hazırlama, yüksek çözünürlüklü baskı, otomatik ultrasonik kaynak ve konfeksiyon süreçlerinin tamamını kendi entegre tesislerimizde sunuyoruz.
+
+Doğayı koruyan "Tekrar Kullanılır (Reusable)" yaklaşımımızla, bez çantalarımız defalarca kullanılarak plastik poşet tüketimini azaltmaya ve çevre bilincini güçlendirmeye katkı sağlar.',
+  '{"image_url":"/assets/uploads/hakkimizda-fabrika.jpg","stats":[{"deger":"Yüksek Hız","etiket":"Modern Otomatik İmalat Parkuru"},{"deger":"Geniş Dağıtım","etiket":"Yurtiçi & Uluslararası Sevkiyat"},{"deger":"Özel İmalat","etiket":"İsteğe Göre Özel Ölçü ve Logo Baskı"},{"deger":"Doğa Dostu","etiket":"Yeniden Kullanılabilir Kumaş Dokusu"}],"highlights":[{"badge":"Entegre Tesis","title":"Tek Çatı Altında Tüm Süreçler","desc":"Dokuma, laminasyon, rotogravür baskı, ultrasonik hatlar ve paketleme aşamalarının tamamı kendi kalite kontrol uzmanlarımızın denetimindedir."},{"badge":"Sıfır Hata","title":"Robotik & Otomasyon Teknolojisi","desc":"İpliksiz ultrasonik birleştirme hatlarımız dakikada yüzlerce çanta üretim hızıyla hem milimetrik hassasiyet hem de sıfır hata standardı sağlar."},{"badge":"Yeşil Enerji","title":"Karbon Ayak İzi Düşük Üretim","desc":"Tesisimizde su bazlı ekolojik boyalar, yenilenebilir enerji desteği ve sıfır atık tekstil geri kazanım modelleri uygulanmaktadır."}]}'
+);
+
+INSERT OR IGNORE INTO corporate_pages (page_key, hero_tag, hero_title, hero_desc, section_tag, section_title, section_intro, content_json) VALUES (
+  'yonetim-ve-ekibimiz',
+  '02 • İnsan Kaynağı & Liderlik',
+  'Yönetim ve Ekibimiz',
+  'Deneyimli yönetim kurulumuz, tekstil ve endüstri mühendislerimiz, grafik tasarım uzmanlarımız ve kalifiye üretim kadromuzla başarıyı birlikte inşa ediyoruz.',
+  'Kurumsal Yapılanma',
+  'Uzman Kadro, Güçlü Liderlik',
+  'Nova Pak bünyesindeki her proje; mühendislik hassasiyeti, yaratıcı tasarım vizyonu ve zamanında teslimat prensibiyle yönetilir. Çalışanlarımızın sürekli eğitimi ve iş sağlığı güvenliği en temel önceliğimizdir.',
+  '{}'
+);
+
+INSERT OR IGNORE INTO corporate_pages (page_key, hero_tag, hero_title, hero_desc, section_tag, section_title, section_intro, content_json) VALUES (
+  'grup-sirketleri',
+  '03 • Entegre Ekosistem & Üretim Ağı',
+  'Grup Şirketlerimiz',
+  'Ham maddeden dokumaya, ileri teknoloji mekatronikten küresel lojistiğe kadar birbirini tamamlayan entegre grup yapımızla kusursuz değer zinciri sunuyoruz.',
+  'Entegre Yapılanma',
+  'Sinerji Yaratan Şirketler Topluluğu',
+  'Nova Pak ekosistemi, bez çanta üretiminin her kritik aşamasını kendi uzmanlaşmış grup şirketleriyle yöneterek tedarik zinciri aksamalarını sıfıra indirir.',
+  '{}'
+);
+
+INSERT OR IGNORE INTO corporate_pages (page_key, hero_tag, hero_title, hero_desc, section_tag, section_title, section_intro, content_json) VALUES (
+  'misyon-ve-vizyon',
+  '04 • Temel Değerlerimiz & Yeşil Gelecek',
+  'Misyon ve Vizyonumuz',
+  'Doğayı koruyan, tek kullanımlık plastik poşet tüketimini azaltan ve markaların prestijini geleceğe taşıyan sürdürülebilir üretim felsefesi.',
+  'Kurumsal Felsefemiz',
+  'Geleceğe Değer Katan İlkelerimiz',
+  '',
+  '{"mission_badge":"Misyonumuz","mission_title":"Doğayı Koruyan, Markalara Değer Katan Üretim","mission_desc":"Tek kullanımlık plastik atıkların önüne geçmek amacıyla; uzun ömürlü, yüksek dayanımlı, geri dönüştürülebilir ve estetik bez çantalar üreterek iş ortaklarımızın kurumsal prestijini en çevreci ve güvenilir şekilde taşımak.","vision_badge":"Vizyonumuz","vision_title":"Sürdürülebilir Ambalajda Küresel Teknoloji Öncüsü Olmak","vision_desc":"Tescilli ve özel çanta modellerimizle (Netbag, Netstrong, Netcool, Netgo, Nethandle, Neteco) hem Türkiye''de hem de dünya pazarlarında doğa dostu ambalaj teknolojisinin referans ve lider markası olmak.","principles":[{"badge":"İlke 01","title":"Gezegene Saygı","desc":"Tüm üretimimizde sıfır atık prensibi, su bazlı ekolojik mürekkepler ve düşük karbon salınımı esastır."},{"badge":"İlke 02","title":"Tavizsiz Kalite","desc":"Her partide ISO 9001 güvencesiyle milimetrik dikiş/kaynak hassasiyeti ve yüksek taşıma mukavemeti sunulur."},{"badge":"İlke 03","title":"İnovasyon Tutkusu","desc":"Geleneksel çantayı yeniden tasarlayan modern ultrasonik üretim ve ergonomik kulp sistemleri sunuyoruz."}]}'
+);
+
+INSERT OR IGNORE INTO corporate_pages (page_key, hero_tag, hero_title, hero_desc, section_tag, section_title, section_intro, content_json) VALUES (
+  'sponsorluklar-ve-oduller',
+  '05 • Başarılarımız & Sosyal Sorumluluk',
+  'Sponsorluklar ve Ödüllerimiz',
+  'Yenilikçi endüstriyel tasarımlarımızla kazandığımız sektörel ödüller ve doğayı koruma vizyonumuzla desteklediğimiz kurumsal sosyal sorumluluk projeleri.',
+  'Sektörel Başarılar',
+  'Tescilli Tasarım ve Çevre Ödülleri',
+  'Geliştirdiğimiz ergonomik kulp sistemleri ve sıfır atık odaklı üretim teknolojimiz ulusal ve uluslararası platformlarda ödüllendirilmektedir.',
+  '{}'
+);
+
+INSERT OR IGNORE INTO corporate_pages (page_key, hero_tag, hero_title, hero_desc, section_tag, section_title, section_intro, content_json) VALUES (
+  'sss',
+  '06 • Merak Edilen Kurumsal Detaylar',
+  'Sıkça Sorulan Sorular',
+  'Bez çanta sipariş adetleri, kumaş türleri, baskı teknikleri, numune ve teslimat süreçleri hakkında merak ettiğiniz tüm soruların yanıtları.',
+  'Yardım & Rehber',
+  'Merak Edilen Sorular ve Yanıtları',
+  'Toptan bez çanta siparişlerinizde süreçlerin nasıl işlediğini aşağıda derledik. Farklı bir sorunuz varsa WhatsApp destek hattımızdan anında bilgi alabilirsiniz.',
+  '{}'
+);
+
+-- 9. Yönetim ve Ekibimiz (5 mevcut kayıt)
+INSERT INTO team_members (name, role, bio, photo_url, card_group, sort_order, is_active) SELECT 'Strateji & Küresel Yatırımlar', 'Yönetim Kurulu', 'Avrupa Yeşil Mutabakatı normlarını ve küresel ambalaj trendlerini şirket stratejimize entegre eden, modern üretim ve teknoloji yatırımlarına liderlik eden yönetim kurulumuz.', '', 'primary', 1, 1 WHERE NOT EXISTS (SELECT 1 FROM team_members WHERE name = 'Strateji & Küresel Yatırımlar');
+INSERT INTO team_members (name, role, bio, photo_url, card_group, sort_order, is_active) SELECT 'Üretim, Otomasyon & Kalite', 'Mühendislik Departmanı', 'Kumaş gramajından ultrasonik kaynak mukavemetine, kulp kopma testlerinden renk stabilitesine kadar her partiyi laboratuvarda denetleyen mühendislerimiz.', '', 'primary', 2, 1 WHERE NOT EXISTS (SELECT 1 FROM team_members WHERE name = 'Üretim, Otomasyon & Kalite');
+INSERT INTO team_members (name, role, bio, photo_url, card_group, sort_order, is_active) SELECT 'Kurumsal Tasarım & Projelendirme', 'Kreatif & Müşteri Çözümleri', 'Markanızın kurumsal renk ve kimliğine uygun 3D dijital numuneler hazırlayan, en uygun model ve ebat çözümlerini geliştiren grafik ve müşteri ilişkileri ekibimiz.', '', 'primary', 3, 1 WHERE NOT EXISTS (SELECT 1 FROM team_members WHERE name = 'Kurumsal Tasarım & Projelendirme');
+INSERT INTO team_members (name, role, bio, photo_url, card_group, sort_order, is_active) SELECT 'Etik Çalışma ve Sosyal Standartlar', 'İnsan Odaklı Kültür', 'SEDEX ve SMETA uluslararası sosyal uygunluk standartlarına tam uyumlu çalışma ortamı, adil ücret politikası ve fırsat eşitliği sunuyoruz.', '', 'accent', 4, 1 WHERE NOT EXISTS (SELECT 1 FROM team_members WHERE name = 'Etik Çalışma ve Sosyal Standartlar');
+INSERT INTO team_members (name, role, bio, photo_url, card_group, sort_order, is_active) SELECT 'Akademi & Mesleki Eğitim Programları', 'Sürekli Gelişim', 'Tüm üretim ve ofis personeline periyodik kalite güvence, sıfır atık yönetimi ve yeni nesil ultrasonik makine teknolojileri eğitimleri verilmektedir.', '', 'accent', 5, 1 WHERE NOT EXISTS (SELECT 1 FROM team_members WHERE name = 'Akademi & Mesleki Eğitim Programları');
+
+-- 10. Grup Şirketleri (5 mevcut kayıt)
+INSERT INTO group_companies (name, sector_badge, description, logo_url, website_url, sort_order, is_active) SELECT 'Nova Pak Endüstriyel Bez Çanta A.Ş.', 'Ana Üretim', 'Ultrasonik kaynaklı tela çantalar, ağır kanvas tote modeller, Netbag, Netstrong, Netcool ve Neteco serilerinin amiral gemisi üretim üssü.', '', '', 1, 1 WHERE NOT EXISTS (SELECT 1 FROM group_companies WHERE name = 'Nova Pak Endüstriyel Bez Çanta A.Ş.');
+INSERT INTO group_companies (name, sector_badge, description, logo_url, website_url, sort_order, is_active) SELECT 'Nova Mekatronik & Baskı Sistemleri', 'Teknoloji & Makine', 'Tescilli ultrasonik kaynak üniteleri, otomatik kulp çakma istasyonları ve yüksek çözünürlüklü flekso baskı makinelerimizin mühendislik ve kalıp merkezi.', '', '', 2, 1 WHERE NOT EXISTS (SELECT 1 FROM group_companies WHERE name = 'Nova Mekatronik & Baskı Sistemleri');
+INSERT INTO group_companies (name, sector_badge, description, logo_url, website_url, sort_order, is_active) SELECT 'Nova EcoTex Sürdürülebilir Dokuma', 'Ekolojik Hammadde', 'Pamuk ipliği ve doğa dostu kumaşlar geliştirerek döngüsel ekonomiye hammadde kazandıran çevreci dokuma tesisimiz.', '', '', 3, 1 WHERE NOT EXISTS (SELECT 1 FROM group_companies WHERE name = 'Nova EcoTex Sürdürülebilir Dokuma');
+INSERT INTO group_companies (name, sector_badge, description, logo_url, website_url, sort_order, is_active) SELECT 'Nova Uluslararası Lojistik & Dağıtım', 'Küresel Lojistik', 'Avrupa, Orta Doğu ve Amerika pazarlarına haftalık düzenli gümrükleme, multimodal taşımacılık ve kapıya teslim ihracat lojistik ağı.', '', '', 4, 1 WHERE NOT EXISTS (SELECT 1 FROM group_companies WHERE name = 'Nova Uluslararası Lojistik & Dağıtım');
+INSERT INTO group_companies (name, sector_badge, description, logo_url, website_url, sort_order, is_active) SELECT 'Nova Tasarım & Kalıp Stüdyosu', 'Tasarım & Baskı', 'Markalara özel grafik tasarım, kalıp hazırlama ve yüksek kaliteli baskı çözümleri geliştiren tasarım stüdyomuz.', '', '', 5, 1 WHERE NOT EXISTS (SELECT 1 FROM group_companies WHERE name = 'Nova Tasarım & Kalıp Stüdyosu');
+
+-- 11. Sponsorluklar ve Ödüller (5 mevcut kayıt)
+INSERT INTO awards_sponsorships (title, badge, category, year, description, image_url, sort_order, is_active) SELECT 'Sürdürülebilir Ambalaj & Ergonomi Ödülü', 'Endüstriyel Tasarım Ödülü', 'award', '', 'Nethandle ve Netstrong serilerimizde geliştirdiğimiz yüksek mukavemetli taşıma kulp mimarisi ile kazanılan tasarım birinciliği.', '', 1, 1 WHERE NOT EXISTS (SELECT 1 FROM awards_sponsorships WHERE title = 'Sürdürülebilir Ambalaj & Ergonomi Ödülü');
+INSERT INTO awards_sponsorships (title, badge, category, year, description, image_url, sort_order, is_active) SELECT 'Yeşil Dönüşüm ve Sıfır Atık Şampiyonu', 'Çevre & İklim Liderliği', 'award', '', 'Tesisimizde hayata geçirilen kumaş geri kazanımı ve su bazlı ekolojik baskı prosesleriyle elde edilen çevre başarı ödülü.', '', 2, 1 WHERE NOT EXISTS (SELECT 1 FROM awards_sponsorships WHERE title = 'Yeşil Dönüşüm ve Sıfır Atık Şampiyonu');
+INSERT INTO awards_sponsorships (title, badge, category, year, description, image_url, sort_order, is_active) SELECT 'Uluslararası İhracatta Başarı Belgesi', 'İhracat Başarısı', 'award', '', 'Katma değerli doğa dostu ambalaj ihracatıyla ülke ekonomisine sağlanan döviz girdisi ve küresel marka güvenilirliği belgesi.', '', 3, 1 WHERE NOT EXISTS (SELECT 1 FROM awards_sponsorships WHERE title = 'Uluslararası İhracatta Başarı Belgesi');
+INSERT INTO awards_sponsorships (title, badge, category, year, description, image_url, sort_order, is_active) SELECT 'Çevre Zirveleri ve Ekoloji Sponsorlukları', 'Sosyal Sorumluluk', 'sponsorship', '', 'Üniversite çevre kulüplerine, doğa koruma vakıflarına ve uluslararası yeşil ekonomi konferanslarına ücretsiz bez çanta temini desteği sağlıyoruz.', '', 4, 1 WHERE NOT EXISTS (SELECT 1 FROM awards_sponsorships WHERE title = 'Çevre Zirveleri ve Ekoloji Sponsorlukları');
+INSERT INTO awards_sponsorships (title, badge, category, year, description, image_url, sort_order, is_active) SELECT '1 Bez Çanta = 500 Poşet Farkındalık Kampanyası', 'Farkındalık Projeleri', 'sponsorship', '', 'Genç nesillerde çevre bilincini artırmak amacıyla okullarda düzenlenen sıfır atık atölyeleri ve geri dönüşüm etkinlikleri.', '', 5, 1 WHERE NOT EXISTS (SELECT 1 FROM awards_sponsorships WHERE title = '1 Bez Çanta = 500 Poşet Farkındalık Kampanyası');
+
+-- 12. Sıkça Sorulan Sorular (5 mevcut kayıt)
+INSERT INTO faqs (question, answer, sort_order, is_active) SELECT 'Bez çanta siparişlerinde minimum üretim adedi (MOQ) nedir?', 'Model, kumaş türü (nonwoven tela, ham bez, kanvas veya laminasyonlu) ve seçilen baskı tekniğine göre minimum sipariş adetlerimiz 100 adet ile 500 adet arasında değişmektedir. Stoklu standart modellerimizde ise daha düşük adetlerde hızlı baskı imkânı sunulmaktadır.', 1, 1 WHERE NOT EXISTS (SELECT 1 FROM faqs WHERE question = 'Bez çanta siparişlerinde minimum üretim adedi (MOQ) nedir?');
+INSERT INTO faqs (question, answer, sort_order, is_active) SELECT 'Netbag, Netstrong ve Neteco serileri arasındaki temel fark nedir?', 'Netbag; perakende zincirleri ve etkinlikler için ultrasonik veya dikişli standart taşıma serimizdir. Netstrong; yüksek taşıma mukavemetli, güçlendirilmiş taban ve lamine gövdeye sahip dayanıklı serimizdir. Neteco ise organik pamuk ve çevre dostu kumaşlardan üretilen doğaya duyarlı serimizdir.', 2, 1 WHERE NOT EXISTS (SELECT 1 FROM faqs WHERE question = 'Netbag, Netstrong ve Neteco serileri arasındaki temel fark nedir?');
+INSERT INTO faqs (question, answer, sort_order, is_active) SELECT 'Hangi baskı tekniklerini uyguluyorsunuz?', 'Entegre tesisimizde su bazlı ekolojik serigrafi, yüksek çözünürlüklü flekso, tam yüzey empirme, DTF/dijital transfer, OPP ofset laminasyon ve nakış uygulamaları yapılmaktadır. Tüm boyalarımız OEKO-TEX® sertifikalıdır.', 3, 1 WHERE NOT EXISTS (SELECT 1 FROM faqs WHERE question = 'Hangi baskı tekniklerini uyguluyorsunuz?');
+INSERT INTO faqs (question, answer, sort_order, is_active) SELECT 'Sipariş öncesi numune çalışması yapıyor musunuz?', 'Evet. Grafik tasarım departmanımız logonuzla birlikte 3 boyutlu dijital mock-up görseli hazırlar. Onayınızın ardından talep edilirse seri üretim öncesi kumaş ve dikiş kalitesini inceleyebileceğiniz fiziki numune gönderimi sağlanır.', 4, 1 WHERE NOT EXISTS (SELECT 1 FROM faqs WHERE question = 'Sipariş öncesi numune çalışması yapıyor musunuz?');
+INSERT INTO faqs (question, answer, sort_order, is_active) SELECT 'Üretim ve teslimat süresi ne kadardır?', 'Sipariş adedine ve baskı detaylarına bağlı olarak üretim süremiz standart modellerde 5–10 iş günü, özel lamine ve ultrasonik seri üretimlerde ise 10–15 iş günüdür. Acil etkinlik ve fuar siparişleriniz için ekspres hatlarımız mevcuttur.', 5, 1 WHERE NOT EXISTS (SELECT 1 FROM faqs WHERE question = 'Üretim ve teslimat süresi ne kadardır?');

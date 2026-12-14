@@ -77,6 +77,65 @@ CREATE TABLE IF NOT EXISTS sync_logs (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- 8. Kurumsal Tekil Sayfa Metinleri (Firma Profili, Misyon & Vizyon ve sayfa başlıkları)
+CREATE TABLE IF NOT EXISTS corporate_pages (
+  page_key TEXT PRIMARY KEY,
+  hero_tag TEXT NOT NULL DEFAULT '',
+  hero_title TEXT NOT NULL DEFAULT '',
+  hero_desc TEXT NOT NULL DEFAULT '',
+  section_tag TEXT NOT NULL DEFAULT '',
+  section_title TEXT NOT NULL DEFAULT '',
+  section_intro TEXT NOT NULL DEFAULT '',
+  content_json TEXT NOT NULL DEFAULT '{}',
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- 9. Yönetim ve Ekibimiz
+CREATE TABLE IF NOT EXISTS team_members (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT '',
+  bio TEXT NOT NULL DEFAULT '',
+  photo_url TEXT NOT NULL DEFAULT '',
+  card_group TEXT NOT NULL DEFAULT 'primary' CHECK (card_group IN ('primary', 'accent')),
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1))
+);
+
+-- 10. Grup Şirketleri
+CREATE TABLE IF NOT EXISTS group_companies (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  sector_badge TEXT NOT NULL DEFAULT '',
+  description TEXT NOT NULL DEFAULT '',
+  logo_url TEXT NOT NULL DEFAULT '',
+  website_url TEXT NOT NULL DEFAULT '',
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1))
+);
+
+-- 11. Sponsorluklar ve Ödüller
+CREATE TABLE IF NOT EXISTS awards_sponsorships (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  badge TEXT NOT NULL DEFAULT '',
+  category TEXT NOT NULL DEFAULT 'award' CHECK (category IN ('award', 'sponsorship')),
+  year TEXT NOT NULL DEFAULT '',
+  description TEXT NOT NULL DEFAULT '',
+  image_url TEXT NOT NULL DEFAULT '',
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1))
+);
+
+-- 12. Sıkça Sorulan Sorular (S.S.S.)
+CREATE TABLE IF NOT EXISTS faqs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  question TEXT NOT NULL,
+  answer TEXT NOT NULL DEFAULT '',
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1))
+);
+
 -- ============================================================================
 -- Performans İndeksleri
 -- ============================================================================
@@ -103,3 +162,15 @@ CREATE INDEX IF NOT EXISTS idx_client_references_active_sort
 
 CREATE INDEX IF NOT EXISTS idx_sync_logs_created_at
   ON sync_logs (created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_team_members_active_sort
+  ON team_members (is_active, sort_order, id);
+
+CREATE INDEX IF NOT EXISTS idx_group_companies_active_sort
+  ON group_companies (is_active, sort_order, id);
+
+CREATE INDEX IF NOT EXISTS idx_awards_sponsorships_active_sort
+  ON awards_sponsorships (is_active, sort_order, id);
+
+CREATE INDEX IF NOT EXISTS idx_faqs_active_sort
+  ON faqs (is_active, sort_order, id);
