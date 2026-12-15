@@ -305,6 +305,9 @@
 
     const close = () => {
       modalEl.classList.remove('is-open');
+      modalEl.querySelectorAll('.np-modal__zoom-lens.is-active, .np-modal__zoom-pane.is-active, .np-modal__main-img-wrap.is-zooming').forEach((el) => {
+        el.classList.remove('is-active', 'is-zooming');
+      });
       document.body.style.overflow = '';
     };
     modalEl.querySelector('.np-modal__close').addEventListener('click', close);
@@ -355,6 +358,8 @@
         <div class="np-modal__media">
           <div class="np-modal__main-img-wrap">
             <img src="${esc(mainImg)}" alt="${esc(product.name)}" class="np-modal__main-img" onerror="this.onerror=null;this.src='${fallbackImg}';" />
+            <div class="np-modal__zoom-lens" aria-hidden="true"></div>
+            <span class="np-modal__zoom-hint" aria-hidden="true">Yakınlaştır (2.5x)</span>
           </div>
           ${thumbsHtml}
         </div>
@@ -376,18 +381,118 @@
               <span>WhatsApp ile Teklif Al</span>
             </a>
           </div>
+          <div class="np-modal__zoom-pane" aria-hidden="true">
+            <span class="np-modal__zoom-badge">2.5x Detay</span>
+          </div>
         </div>
       </div>
     `;
 
+    const mainImgWrap = body.querySelector('.np-modal__main-img-wrap');
     const mainImgEl = body.querySelector('.np-modal__main-img');
-    body.querySelectorAll('.np-modal__thumb').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        body.querySelectorAll('.np-modal__thumb').forEach((b) => b.classList.remove('is-active'));
-        btn.classList.add('is-active');
-        if (mainImgEl) mainImgEl.src = btn.getAttribute('data-img') || mainImg;
+    const zoomLens = body.querySelector('.np-modal__zoom-lens');
+    const zoomPane = body.querySelector('.np-modal__zoom-pane');
+
+    // Masaüstü yan yana 2.5x yakınlaştırma penceresi (mobilde devre dışı)
+    if (mainImgWrap && mainImgEl && zoomLens && zoomPane) {
+      const ZOOM_FACTOR = 2.5;
+      const hoverMq = window.matchMedia('(hover: hover) and (min-width: 768px)');
+
+      const syncZoomImage = () => {
+        const src = mainImgEl.currentSrc || mainImgEl.getAttribute('src') || mainImg;
+        zoomPane.style.backgroundImage = `url("${src.replace(/"/g, '\\"')}")`;
+      };
+
+      const hideZoom = () => {
+        mainImgWrap.classList.remove('is-zooming');
+        zoomLens.classList.remove('is-active');
+        zoomPane.classList.remove('is-active');
+      };
+
+      const updateZoom = (clientX, clientY) => {
+        if (!hoverMq.matches) {
+          hideZoom();
+          return;
+        }
+        const rect = mainImgWrap.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+
+        syncZoomImage();
+
+        // Sağ önizleme penceresi sol fotoğraf kutusuyla birebir aynı yükseklikte hizalanır
+        const paneHeight = Math.round(rect.height);
+        zoomPane.style.height = `${paneHeight}px`;
+        const paneWidth = zoomPane.offsetWidth || rect.width;
+
+        const lensW = Math.min(rect.width * 0.72, paneWidth / ZOOM_FACTOR);
+        const lensH = Math.min(rect.height * 0.72, paneHeight / ZOOM_FACTOR);
+
+        const cx = Math.max(lensW / 2, Math.min(rect.width - lensW / 2, clientX - rect.left));
+        const cy = Math.max(lensH / 2, Math.min(rect.height - lensH / 2, clientY - rect.top));
+        const lensLeft = cx - lensW / 2;
+        const lensTop = cy - lensH / 2;
+
+        zoomLens.style.width = `${lensW.toFixed(1)}px`;
+        zoomLens.style.height = `${lensH.toFixed(1)}px`;
+        zoomLens.style.transform = `translate3d(${lensLeft.toFixed(1)}px, ${lensTop.toFixed(1)}px, 0)`;
+
+        const natW = mainImgEl.naturalWidth;
+        const natH = mainImgEl.naturalHeight;
+        if (natW > 0 && natH > 0) {
+          const coverScale = Math.max(rect.width / natW, rect.height / natH);
+          const dispW = natW * coverScale;
+          const dispH = natH * coverScale;
+          const offX = (rect.width - dispW) / 2;
+          const offY = (rect.height - dispH) / 2;
+
+          const bgW = dispW * ZOOM_FACTOR;
+          const bgH = dispH * ZOOM_FACTOR;
+          const bgPosX = -(lensLeft - offX) * ZOOM_FACTOR;
+          const bgPosY = -(lensTop - offY) * ZOOM_FACTOR;
+
+          zoomPane.style.backgroundSize = `${bgW.toFixed(1)}px ${bgH.toFixed(1)}px`;
+          zoomPane.style.backgroundPosition = `${bgPosX.toFixed(1)}px ${bgPosY.toFixed(1)}px`;
+        } else {
+          const px = ((clientX - rect.left) / rect.width) * 100;
+          const py = ((clientY - rect.top) / rect.height) * 100;
+          zoomPane.style.backgroundSize = `${ZOOM_FACTOR * 100}%`;
+          zoomPane.style.backgroundPosition = `${px.toFixed(2)}% ${py.toFixed(2)}%`;
+        }
+
+        mainImgWrap.classList.add('is-zooming');
+        zoomLens.classList.add('is-active');
+        zoomPane.classList.add('is-active');
+      };
+
+      mainImgWrap.addEventListener('mouseenter', (e) => {
+        if (!hoverMq.matches) return;
+        updateZoom(e.clientX, e.clientY);
       });
-    });
+      mainImgWrap.addEventListener('mousemove', (e) => {
+        if (!hoverMq.matches) return;
+        updateZoom(e.clientX, e.clientY);
+      });
+      mainImgWrap.addEventListener('mouseleave', hideZoom);
+      mainImgEl.addEventListener('load', syncZoomImage);
+      syncZoomImage();
+
+      body.querySelectorAll('.np-modal__thumb').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          body.querySelectorAll('.np-modal__thumb').forEach((b) => b.classList.remove('is-active'));
+          btn.classList.add('is-active');
+          if (mainImgEl) mainImgEl.src = btn.getAttribute('data-img') || mainImg;
+          syncZoomImage();
+        });
+      });
+    } else {
+      body.querySelectorAll('.np-modal__thumb').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          body.querySelectorAll('.np-modal__thumb').forEach((b) => b.classList.remove('is-active'));
+          btn.classList.add('is-active');
+          if (mainImgEl) mainImgEl.src = btn.getAttribute('data-img') || mainImg;
+        });
+      });
+    }
 
     overlay.classList.add('is-open');
     document.body.style.overflow = 'hidden';

@@ -8065,7 +8065,7 @@ button {
   position: absolute;
   top: 14px;
   right: 14px;
-  z-index: 5;
+  z-index: 30;
   width: 38px;
   height: 38px;
   border-radius: 50%;
@@ -8099,6 +8099,7 @@ button {
 }
 
 .np-modal__main-img-wrap {
+  position: relative;
   aspect-ratio: 1 / 1;
   border-radius: 16px;
   overflow: hidden;
@@ -8113,6 +8114,14 @@ button {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: block;
+}
+
+/* Modal Yan Yana Yakınlaştırma (Mobilde / Dokunmatikte Varsayılan Gizli) */
+.np-modal__zoom-lens,
+.np-modal__zoom-pane,
+.np-modal__zoom-hint {
+  display: none;
 }
 
 .np-modal__thumbs {
@@ -8143,6 +8152,7 @@ button {
 }
 
 .np-modal__info {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -8210,7 +8220,105 @@ button {
   gap: 10px;
 }
 
-@media (max-width: 768px) {
+@media (hover: hover) and (min-width: 768px) {
+  .np-modal__main-img-wrap {
+    cursor: crosshair;
+  }
+
+  .np-modal__zoom-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    z-index: 3;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(16, 45, 76, 0.78);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    color: #f3ede3;
+    font-family: var(--font-heading);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    border: 1px solid rgba(166, 124, 82, 0.45);
+    pointer-events: none;
+    transition: opacity 0.16s ease;
+  }
+
+  .np-modal__main-img-wrap.is-zooming .np-modal__zoom-hint {
+    opacity: 0;
+  }
+
+  .np-modal__zoom-lens {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 4;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.28);
+    border: 1.5px solid rgba(166, 124, 82, 0.9);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.7) inset, 0 6px 18px rgba(16, 45, 76, 0.16);
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    will-change: transform, opacity;
+    transition: opacity 0.14s ease, visibility 0.14s ease;
+  }
+
+  .np-modal__zoom-lens.is-active {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .np-modal__zoom-pane {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    z-index: 20;
+    border-radius: 16px;
+    border: 1.5px solid #A67C52;
+    background-color: #ffffff;
+    background-repeat: no-repeat;
+    box-shadow: 0 22px 54px -10px rgba(16, 45, 76, 0.28), 0 8px 20px rgba(166, 124, 82, 0.16);
+    pointer-events: none;
+    overflow: hidden;
+    opacity: 0;
+    visibility: hidden;
+    transform: scale(0.985);
+    will-change: opacity, transform, background-position;
+    transition: opacity 0.14s ease, transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.14s ease;
+  }
+
+  .np-modal__zoom-pane.is-active {
+    opacity: 1;
+    visibility: visible;
+    transform: scale(1);
+  }
+
+  .np-modal__zoom-badge {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(16, 45, 76, 0.84);
+    color: #f3ede3;
+    font-family: var(--font-heading);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    border: 1px solid rgba(166, 124, 82, 0.55);
+    box-shadow: 0 4px 12px rgba(16, 45, 76, 0.25);
+  }
+}
+
+@media (max-width: 767.98px) {
   .np-modal__grid {
     grid-template-columns: 1fr;
     padding: 20px;
