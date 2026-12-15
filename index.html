@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <!-- Ana Stil Dosyası -->
-  <link rel="stylesheet" href="./css/style.css?v=20261214c" />
+  <link rel="stylesheet" href="./css/style.css?v=20261215a" />
 </head>
 <body>
 
@@ -502,31 +502,34 @@
             </div>
 
           </div>
-
-          <!-- Slider 5 Nokta -->
-          <div class="hero-slider__dots" role="tablist" aria-label="Slayt Seçimi">
-            <button type="button" class="hero-dot is-active" data-slide-to="0" aria-label="1. Slayt: Nova Pak Çanta Koleksiyonu" aria-selected="true"></button>
-            <button type="button" class="hero-dot" data-slide-to="1" aria-label="2. Slayt: Tela Dikişli Çanta" aria-selected="false"></button>
-            <button type="button" class="hero-dot" data-slide-to="2" aria-label="3. Slayt: Doğa Dostu Bez Çantalar" aria-selected="false"></button>
-            <button type="button" class="hero-dot" data-slide-to="3" aria-label="4. Slayt: Otomatik İmalat Parkuru" aria-selected="false"></button>
-            <button type="button" class="hero-dot" data-slide-to="4" aria-label="5. Slayt: Baskılı Bardak Koleksiyonu" aria-selected="false"></button>
-          </div>
         </div>
       </div>
 
-      <!-- Kaydırma Okları — Tasarım Örnek 1 Stili (En Uç Kenarlarda Minimal Oklar) -->
-      <button type="button" class="hero-nav-arrow hero-nav-arrow--prev" id="heroPrevBtn" aria-label="Önceki Slayt">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="19" y1="12" x2="5" y2="12"></line>
-          <polyline points="12 19 5 12 12 5"></polyline>
-        </svg>
-      </button>
-      <button type="button" class="hero-nav-arrow hero-nav-arrow--next" id="heroNextBtn" aria-label="Sonraki Slayt">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="5" y1="12" x2="19" y2="12"></line>
-          <polyline points="12 5 19 12 12 19"></polyline>
-        </svg>
-      </button>
+      <!-- Slider Kontrolleri: Masaüstünde kenar okları + alt noktalar; mobilde tek kontrol barı -->
+      <div class="hero-controls" aria-label="Hero Slayt Kontrolleri">
+        <button type="button" class="hero-nav-arrow hero-nav-arrow--prev" id="heroPrevBtn" aria-label="Önceki Slayt">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+        </button>
+
+        <!-- Slider 5 Nokta -->
+        <div class="hero-slider__dots" role="tablist" aria-label="Slayt Seçimi">
+          <button type="button" class="hero-dot is-active" data-slide-to="0" aria-label="1. Slayt: Nova Pak Çanta Koleksiyonu" aria-selected="true"></button>
+          <button type="button" class="hero-dot" data-slide-to="1" aria-label="2. Slayt: Tela Dikişli Çanta" aria-selected="false"></button>
+          <button type="button" class="hero-dot" data-slide-to="2" aria-label="3. Slayt: Doğa Dostu Bez Çantalar" aria-selected="false"></button>
+          <button type="button" class="hero-dot" data-slide-to="3" aria-label="4. Slayt: Otomatik İmalat Parkuru" aria-selected="false"></button>
+          <button type="button" class="hero-dot" data-slide-to="4" aria-label="5. Slayt: Baskılı Bardak Koleksiyonu" aria-selected="false"></button>
+        </div>
+
+        <button type="button" class="hero-nav-arrow hero-nav-arrow--next" id="heroNextBtn" aria-label="Sonraki Slayt">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
+      </div>
     </section>
     <!-- ======================================================================
          2. BEZ ÇANTALARIN AVANTAJLARI (BİLGİLENDİRME ŞERİDİ)
