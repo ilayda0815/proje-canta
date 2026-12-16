@@ -41,3 +41,15 @@ build/
 .wrangler/
 .dev.vars
 akdeniz.xml
+
+# Temporary test screenshots
+screenshot*.png
+*screenshot*.png
+test-*.png
+test-*.jpg
+test-*.jpeg
+test-*.webp
+debug-*.png
+tmp-*.png
+playwright-report/
+test-results/
